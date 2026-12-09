@@ -426,3 +426,6 @@ body{margin:0}
 .bext>b{white-space:nowrap}
 .banner.world{max-width:min(92%,340px);white-space:normal}
 .banner.world small{color:rgba(255,255,255,.92);text-shadow:0 1px 0 rgba(0,0,0,.4);font-weight:800}
+
+/* v15 : icônes illustrées, un peu plus grandes dans les listes de boosters et de recherches */
+.bprow .bpic .i{width:30px;height:30px}
