@@ -1,4 +1,4 @@
-const VERSION='14.2 · blindé';
+const VERSION='15.0 · prismes vivants';
 /* ================= icônes et correspondances ================= */
 const UPICON={st_cad:'hourglass',st_auto:'link',st_power:'swords',st_birth:'gem',st_spark:'spark',st_bank:'coin',au_merge:'link',au_buy:'bag',au_joker:'eye',au_boss:'crown',au_prestige:'prism',au_exped:'flag',au_titan:'flame',power:'swords',crit:'star',combo:'bolt',bossdmg:'crown',pierce:'breaker',lucky:'spark',chain:'link',gold:'coin',board:'grid',sursis:'clock',spark:'spark',loot:'bag',prod:'forge',cap:'box',off:'clock',killspark:'trophy',catal:'spark',cadence:'hourglass',rang:'star',eveil:'prism',brule:'flame',aura:'diamond'};
 const JICON={chameleon:'eye',magnet:'magnet',surge:'bolt',frost:'snow',prism:'prism',meteor:'meteor',breaker:'breaker'};
@@ -238,7 +238,7 @@ const questsReward=()=>claimable()||loginReady()||passClaimable()||roadReady()>0
 const xm=x=>x<1000?dec(x,x<10?2:1):fmt(x); // multiplicateur lisible
 /* v14 : route des records : toutes les 25 étapes de record, une récompense définitive à récupérer */
 function roadCard(){if(S.bestStage<10&&roadReady()<=0)return ''; /* v14.1 : pas de bruit pour un débutant */const k=(S.road|0)+1,target=k*CFG.road.every,ready=roadReady()>0,prev=(k-1)*CFG.road.every,p=Math.max(0,Math.min(1,(S.bestStage-prev)/(target-prev)));
-  return `<div class="road slab${ready?' hl':''}" ${ready?'data-road="1" role="button" tabindex="0"':''}><span class="oart">${ic('flag','ig')}</span><div style="min-width:0"><b>${t('road_t')}${ready?RD:''}</b><div class="qbar"><i style="width:${ready?100:100*p}%"></i><span>${ic('flag')} ${target}</span></div><span class="rew">${ic('gem','ig')}${CFG.road.g(k)} ${ic('swords')}×${dec(CFG.road.m,2)}</span></div>${ready?`<span class="b b-gold sm">${t('quests_claim')}</span>`:`<span class="note">${ic('swords')}×${xm(roadMult())}</span>`}</div>`;}
+  return `<div class="road slab${ready?' hl':''}" ${ready?'data-road="1" role="button" tabindex="0"':'data-det="road" role="button" tabindex="0"'}><span class="oart">${ic('flag','ig')}</span><div style="min-width:0"><b>${t('road_t')}${ready?RD:''}</b><div class="qbar"><i style="width:${ready?100:100*p}%"></i><span>${ic('flag')} ${target}</span></div><span class="rew">${ic('gem','ig')}${CFG.road.g(k)} ${ic('swords')}×${dec(CFG.road.m,2)}</span></div>${ready?`<span class="b b-gold sm">${t('quests_claim')}</span>`:`<span class="note">${ic('swords')}×${xm(roadMult())}</span>`}</div>`;}
 const shopReward=()=>!S.day.sgift||passClaimable();
 function refresh(){
   roll();{const tbn=document.querySelectorAll('#tb .tbt[data-tb]').length;if(R&&(tbn!==Object.keys(TBDEF).filter(tbShown).length||!!$('boostBtn')!==moreShown()))renderTB();} /* v12.3 : nouveau booster révélé dès qu'il se débloque */evBanner();if(tab==='home'&&!S.prestiges&&S.bestStage>=25&&$('hint').hidden&&lsGet('prisme-hintr')!=='1'){lsSet('prisme-hintr','1');showHint(t('hint_refr',{n:CFG.prestige.minStage}),7000);} /* v12.3 : la Réfraction expliquée quand elle approche, plus à l'étape 3 */{const mb=$('meBtn');if(mb)mb.classList.toggle('dot',medalsReady());}
@@ -529,7 +529,7 @@ function renderTab(){
     const OART={starter:['box','ie'],loot:['shard','is'],chest:['box','ig'],noads:['tv','ie']};const PKART={g100:['gem'],g600:['gem','gem'],g1300:['gem','gem','gem'],g2800:['box'],g7500:['box','gem'],g16000:['crown']};
     const best=OFFERS.filter(o=>/^g\d/.test(o.id)).reduce((m,o)=>packBonus(o)>packBonus(m)?o:m);
     const art=o=>PKART[o.id]?`<span class="oart pk pk${PKART[o.id].length}">${PKART[o.id].map(n=>ic(n,'ig')).join('')}</span>`:`<span class="oart">${ic(OART[o.id][0],OART[o.id][1])}</span>`;
-    const offerRow=o=>{const own=o.once&&o.once(),pk=/^g\d/.test(o.id),bn=pk?packBonus(o):0,pop=o.id==='g600',ch=o.id==='chest',chOk=ch&&o.avail();return `<div class="offer slab${o.id==='starter'&&!own?' feat':''}${pk&&o===best?' best':''}${pop?' pop':''}${chOk?' feat chok':''}">${pk&&o===best?`<span class="ribbon">${t('sh_best')}</span>`:''}${pop?`<span class="ribbon rpop">${t('sh_pop')}</span>`:''}${chOk?`<span class="ribbon rpop">${t('ch_ready')}</span>`:''}${art(o)}<div style="min-width:0"><b>${o.t}${bn>0?` <span class="bon">+${bn} %</span>`:''}</b>${pk?'':ch?`<div class="chbar"><i style="width:${Math.min(100,100*chestG()/CFG.chest.cap)}%"></i><b style="left:${100*CFG.chest.open/CFG.chest.cap}%"></b></div><p class="chn">${ic('gem','ig')}${grp(chestG())} / ${grp(CFG.chest.cap)}${chOk?'':' · '+ic('lock')+grp(CFG.chest.open)}</p>`:o.id==='starter'?`<p class="pnow">${ic('gem','ig')}300 + ${ic('bolt','ie')}×2 6 h</p>`:''}</div><button class="b b-gold sm" data-offer="${o.id}" ${own||(o.avail&&!o.avail())?'disabled':''}>${own?t('sh_own'):ch&&!chOk?ic('lock')+priceOf(o):priceOf(o)}</button></div>`;}; /* v12.3 : tirelire avec jauge, « Prête ! » dès qu'elle s'ouvre */
+    const offerRow=o=>{const own=o.once&&o.once(),pk=/^g\d/.test(o.id),bn=pk?packBonus(o):0,pop=o.id==='g600',ch=o.id==='chest',chOk=ch&&o.avail();return `<div class="offer slab${o.id==='starter'&&!own?' feat':''}${pk&&o===best?' best':''}${pop?' pop':''}${chOk?' feat chok':''}" data-det="of:${o.id}" role="button" tabindex="0">${pk&&o===best?`<span class="ribbon">${t('sh_best')}</span>`:''}${pop?`<span class="ribbon rpop">${t('sh_pop')}</span>`:''}${chOk?`<span class="ribbon rpop">${t('ch_ready')}</span>`:''}${art(o)}<div style="min-width:0"><b>${o.t}${bn>0?` <span class="bon">+${bn} %</span>`:''}</b>${pk?'':ch?`<div class="chbar"><i style="width:${Math.min(100,100*chestG()/CFG.chest.cap)}%"></i><b style="left:${100*CFG.chest.open/CFG.chest.cap}%"></b></div><p class="chn">${ic('gem','ig')}${grp(chestG())} / ${grp(CFG.chest.cap)}${chOk?'':' · '+ic('lock')+grp(CFG.chest.open)}</p>`:o.id==='starter'?`<p class="pnow">${ic('gem','ig')}300 + ${ic('bolt','ie')}×2 6 h</p>`:''}</div><button class="b b-gold sm" data-offer="${o.id}" ${own||(o.avail&&!o.avail())?'disabled':''}>${own?t('sh_own'):ch&&!chOk?ic('lock')+priceOf(o):priceOf(o)}</button></div>`;}; /* v12.3 : tirelire avec jauge, « Prête ! » dès qu'elle s'ouvre */
     if(shopPane==='offers'){
       const st=OFFERS.find(o=>o.id==='starter');
       const stTop=!(st.once&&st.once()); /* v11.2 : le pack de départ reste en haut tant qu'il n'est pas pris */
@@ -543,11 +543,11 @@ function renderTab(){
       h+=`<p class="demo">${ic('tv')}${t('sh_demo_s')}</p>`;
     }else if(shopPane==='bonus'){h+='<div class="shbonus">';
     const bl=S.boostUntil-Date.now();
-    h+=`<h2 class="sec">${t('sh_boost')}<small>${bl>0?t('sh_active',{t:dur(bl/1000)}):t('sh_inactive')}</small></h2><div class="gitems"><div class="gitem slab"><span class="oart">${ic('tv','ie')}</span><b>${t('sh_adboost',{n:CFG.boost.adH})}</b><button class="b b-gold sm stk" id="adBoost" ${adLeft('boost')?'':'disabled'}>${ic('tv')}${t('sh_watch')}<small class="eur">${t('ad_left',{n:adLeft('boost')})}</small></button></div>`;
-    h+=`<div class="gitem slab"><span class="oart">${ic('bolt','ie')}</span><b>${t('sh_gemboost',{n:CFG.boost.gemsH})}</b><button class="b b-gem sm${S.gems<CFG.boost.gemsPrice?' short':''}" ${S.gems<CFG.boost.gemsPrice?'data-nogems="1"':'data-gem="boost"'}>${ic('gem')}${CFG.boost.gemsPrice}</button></div></div>`;
+    h+=`<h2 class="sec">${t('sh_boost')}<small>${bl>0?t('sh_active',{t:dur(bl/1000)}):t('sh_inactive')}</small></h2><div class="gitems"><div class="gitem slab" data-det="adb" role="button" tabindex="0"><span class="oart">${ic('tv','ie')}</span><b>${t('sh_adboost',{n:CFG.boost.adH})}</b><button class="b b-gold sm stk" id="adBoost" ${adLeft('boost')?'':'disabled'}>${ic('tv')}${t('sh_watch')}<small class="eur">${t('ad_left',{n:adLeft('boost')})}</small></button></div>`;
+    h+=`<div class="gitem slab" data-det="gb" role="button" tabindex="0"><span class="oart">${ic('bolt','ie')}</span><b>${t('sh_gemboost',{n:CFG.boost.gemsH})}</b><button class="b b-gem sm${S.gems<CFG.boost.gemsPrice?' short':''}" ${S.gems<CFG.boost.gemsPrice?'data-nogems="1"':'data-gem="boost"'}>${ic('gem')}${CFG.boost.gemsPrice}</button></div></div>`;
     const capLeft=CFG.sparkShop.capMin-(S.day.spMin||0);
-    h+=`<h2 class="sec">${t('sh_sparks')}<small>${t('rate_min',{n:fmt(Math.round(rateMin()))})}</small></h2><div class="gitems"><div class="gitem slab"><span class="oart">${ic('tv','ie')}</span><b>${t('sh_adsparks',{t:dur(CFG.ads.shopMin*60)})}</b><p class="pnow">≈ ${ic('spark','ie')}${fmt(adSparks('shop'))}</p><button class="b b-gold sm stk" id="adSparks" ${adLeft('shop')?'':'disabled'}>${ic('tv')}${t('sh_watch')}<small class="eur">${t('ad_left',{n:adLeft('shop')})}</small></button></div>`;
-    h+=CFG.sparkShop.packs.map((p,i)=>`<div class="gitem slab"><span class="oart">${ic('spark','ie')}</span><b>${t('sh_pack',{t:dur(p.min*60)})}</b><p class="pnow">≈ ${ic('spark','ie')}${fmt(packSparks(p))}</p><button class="b b-gem sm${S.gems<p.g?' short':''}" ${capLeft<p.min?'disabled':S.gems<p.g?'data-nogems="1"':`data-pack="${i}"`}>${ic('gem')}${p.g}</button></div>`).join('')+`</div>`;
+    h+=`<h2 class="sec">${t('sh_sparks')}<small>${t('rate_min',{n:fmt(Math.round(rateMin()))})}</small></h2><div class="gitems"><div class="gitem slab" data-det="ads" role="button" tabindex="0"><span class="oart">${ic('tv','ie')}</span><b>${t('sh_adsparks',{t:dur(CFG.ads.shopMin*60)})}</b><p class="pnow">≈ ${ic('spark','ie')}${fmt(adSparks('shop'))}</p><button class="b b-gold sm stk" id="adSparks" ${adLeft('shop')?'':'disabled'}>${ic('tv')}${t('sh_watch')}<small class="eur">${t('ad_left',{n:adLeft('shop')})}</small></button></div>`;
+    h+=CFG.sparkShop.packs.map((p,i)=>`<div class="gitem slab" data-det="pk:${i}" role="button" tabindex="0"><span class="oart">${ic('spark','ie')}</span><b>${t('sh_pack',{t:dur(p.min*60)})}</b><p class="pnow">≈ ${ic('spark','ie')}${fmt(packSparks(p))}</p><button class="b b-gem sm${S.gems<p.g?' short':''}" ${capLeft<p.min?'disabled':S.gems<p.g?'data-nogems="1"':`data-pack="${i}"`}>${ic('gem')}${p.g}</button></div>`).join('')+`</div>`;
     if(capLeft<CFG.sparkShop.packs[0].min)h+=`<p class="sub">${t('sh_cap',{h:CFG.sparkShop.capMin/60})}</p>`;
     h+='</div>';}else{
     h+=`<h2 class="sec">${t('sh_skin')}<small>${ic('spark','ie')}+${Math.max(0,S.skins.length-1)} %</small></h2><div class="skins">`;
@@ -593,6 +593,29 @@ function loginModal(){
   const st=loginState();if(st.claimedToday)return;
   modal(`<h2>${t('login_title',{n:st.day})}</h2><p>${t('login_sub')}</p>${loginHtml()}`);
 }
+/* v15 : toucher une ligne (boutique, événement, route) ouvre son détail ; le bouton du détail rejoue le bouton de la ligne (même chemin, même validation serveur) */
+function rowDetail(key){const row=document.querySelector(`#panel [data-det="${key}"]`);if(!row)return;const L=[];const add=(i,x)=>L.push([i,x]);let ttl='';
+  const [k,arg]=key.split(':');
+  if(k==='of'){const o=OFFERS.find(x=>x.id===arg);if(!o)return;ttl=o.t;
+    if(o.id==='starter'){add('gem',t('det_gems',{n:300}));add('bolt',t('det_x2',{n:6}));add('star',t('det_once'));}
+    else if(o.id==='loot'){add('shard',t('of_loot_d'));add('check',t('det_forever'));}
+    else if(o.id==='noads'){add('tv',t('of_noads_d'));add('check',t('det_forever'));}
+    else if(o.id==='chest'){add('box',t('ch_d'));add('gem',`${grp(chestG())} / ${grp(CFG.chest.cap)}`);add('lock',t('ch_from',{n:grp(CFG.chest.open)}));}
+    else add('gem',o.d);}
+  else if(k==='wo'){const o=weekOffer(),pk=CFG.sparkShop.packs.find(p=>p.min===240)||CFG.sparkShop.packs[0];ttl=t('wo_title');
+    if(o.m)add('spark',t('det_prod',{t:dur(o.m*60),n:fmt(packSparks({min:o.m}))}));if(o.b)add('bolt',t('det_x2',{n:o.b}));
+    if(woRef(o)>o.g)add('gem',t('det_was',{n:woRef(o)}));add('clock',S.week.wo?t('wo_got'):t('wo_new',{t:row.querySelector('.sub')?row.querySelector('.sub').textContent.trim():''}));}
+  else if(k==='sgift'){ttl=t('sg_title');add('gem',t('sg_p',{n:shopGiftG()}));}
+  else if(k==='ev'){const e=weekendEvent()||nextEvent();ttl=t('ev_'+e);add(EVICON[e],t('ev_'+e+'_d'));const w=row.querySelector('.evt');if(w)add('clock',w.textContent);}
+  else if(k==='road'){const n=(S.road|0)+1;ttl=t('road_t');add('flag',t('det_road',{n:n*CFG.road.every}));add('gem',t('det_gems',{n:CFG.road.g(n)}));add('swords',t('det_dmg',{m:dec(CFG.road.m,2),c:xm(roadMult())}));}
+  else if(k==='adb'||k==='gb'){ttl=t('sh_boost');add('bolt',t('det_x2',{n:k==='adb'?CFG.boost.adH:CFG.boost.gemsH}));add('star',t('sh_boost_d'));if(k==='adb')add('tv',t('det_ad',{n:adLeft('boost')}));else add('gem',eurOf(CFG.boost.gemsPrice));}
+  else if(k==='ads'){ttl=t('sh_sparks');add('spark',t('det_prod',{t:dur(CFG.ads.shopMin*60),n:fmt(adSparks('shop'))}));add('tv',t('det_ad',{n:adLeft('shop')}));}
+  else if(k==='pk'){const p=CFG.sparkShop.packs[+arg];if(!p)return;ttl=t('sh_sparks');add('spark',t('det_prod',{t:dur(p.min*60),n:fmt(packSparks(p))}));add('clock',t('sh_cap',{h:CFG.sparkShop.capMin/60}));add('gem',eurOf(p.g));}
+  else return;
+  const art=row.querySelector('.oart'),btn=row.querySelector('button,.b');
+  const go=btn&&btn.tagName==='BUTTON'?`<button class="${esc(btn.className.replace(/\bsm\b/,''))}" data-proxy="${key}" ${btn.disabled?'disabled':''}>${btn.innerHTML}</button>`:'';
+  track('row_detail',{k:key});
+  modal(`<div class="mart det">${art?art.innerHTML:''}</div><h2>${ttl}</h2><ul class="hlp">${L.map(([i,x])=>`<li>${ic(i)}<span>${x}</span></li>`).join('')}</ul><div class="acts">${go}<button class="b" data-close>${t('close')}</button></div>`);}
 function goTab(t){audio();Music.start();if(t==='pass'&&tab!=='pass')passFrom=tab==='quests'?'quests':'shop';tab=t;if(t!=='home')track('tab',{t});renderTab();if(t==='clan')homeMoments();}
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.classList.contains('lockd')){const k=b.dataset.tab;toast(t('nav_lock',{t:t('nav_'+k),n:NAV_AT[k]}));b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');sfx.low&&kick('small');return;}goTab(b.dataset.tab);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('veil').hidden&&$('modal').querySelector('[data-close]'))closeModal();}); // v11.1 : Échap ferme la fenêtre (clavier, web)
@@ -601,7 +624,8 @@ $('meBtn').addEventListener('click',()=>goTab('profile'));
 $('pillG').addEventListener('click',()=>{shopPane='gems';goTab('shop');});
 function doBuild(id){const inst=upTime(upById(id))<=0;const r=act('build',{id},()=>startBuild(id));if(r==='ok'){if(RUNG.includes(upById(id).g)){sfx.buy();if(R)renderTB();}else if(inst){sfx.chord();toast(t('at_done',{t:upById(id).t}));if(R)renderTB();}else{sfx.buy();toast(t('at_started',{t:upById(id).t}));if(LN()&&S.settings.notif==null)setTimeout(notifPrompt,900);}}else if(r==='slots'){if(S.slots-1<CFG.build.slotGems.length&&ctxOnce('slots'))ctxSlots();else toast(t('at_busy'));}save();refresh();renderTab();return r;}
 $('panel').addEventListener('click',e=>{
-  const el=e.target.closest('button,[data-claim],[data-gquest],[data-road]');if(!el)return;audio();Music.start();
+  const det=e.target.closest('[data-det]'),el0=e.target.closest('button,[data-claim],[data-gquest],[data-road]');if(det&&(!el0||!det.contains(el0))){audio();rowDetail(det.dataset.det);return;}
+  const el=el0;if(!el)return;audio();Music.start();
   if(el.dataset.tab)goTab(el.dataset.tab);
   else if(el.dataset.wp){const i=+el.dataset.wp;if(act('wp',{i},()=>buyWP(i))){sfx.buy();save();renderTab();}}
   else if(el.id==='wpReset'){if(act('wpreset',{},()=>resetWP())){sfx.chord();toast(t('pp_back'));save();refresh();renderTab();}}
@@ -663,7 +687,7 @@ $('panel').addEventListener('click',e=>{
   else if(el.id==='xferEnter'){modal(`<h2>${t('pr_xfer_enter')}</h2><p>${t('pr_xfer_enter_p')}</p><input id="xferIn" class="xin" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="PF1-…"><p id="xferErr" style="color:var(--danger);min-height:1.2em"></p><div class="acts"><button class="b b-gold" id="xferGo">${t('pr_xfer_go')}</button><button class="b" data-close>${t('cancel')}</button></div>`);setTimeout(()=>$('xferIn').focus(),50);}
   else if(el.id==='resetBtn'){modal(`<h2>${t('pr_reset_q')}</h2><p>${t('pr_reset_p')}</p><div class="acts"><button class="b b-red" data-doreset>${t('pr_reset_ok')}</button><button class="b" data-close>${t('cancel')}</button></div>`);}
 });
-$('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.claim||e.target.dataset.gquest))e.target.click();});
+$('panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.claim||e.target.dataset.gquest||e.target.dataset.det))e.target.click();});
 $('panel').addEventListener('change',e=>{
   if(e.target.id==='setMusic'){S.settings.music=e.target.checked;if(S.settings.music)Music.start();else Music.stop();}
   if(e.target.id==='setSound')S.settings.sound=e.target.checked;
@@ -675,6 +699,7 @@ $('panel').addEventListener('change',e=>{
 $('modal').addEventListener('click',e=>{
   const el=e.target.closest('button');if(!el)return;audio();
   if(el.hasAttribute('data-close'))closeModal();
+  else if(el.dataset.proxy){const k=el.dataset.proxy;closeModal();const b=document.querySelector(`#panel [data-det="${k}"] button`);if(b&&!b.disabled)b.click();}
   else if(el.dataset.mail!=null){const m=MAIL.splice(+el.dataset.mail,1)[0];renderMail();closeModal();if(m)setTimeout(m.open,60);}
   else if(el.dataset.offer){const o=OFFERS.find(x=>x.id===el.dataset.offer);track('offer_view',{id:o.id});modal(`<div class="mart">${ic('bag','ie')}</div><h2>${o.t}</h2><p>${o.d}</p><div class="big" style="color:var(--beam)">${priceOf(o)}</div><p>${t('sh_sim')}</p><div class="acts"><button class="b b-gold" data-confirm="${o.id}">${t('sh_confirm')}</button><button class="b" data-close>${t('cancel')}</button></div>`);} // v12.9 : packs du week-end depuis la fenêtre de l'accueil
   else if(el.dataset.buytb){if(buyTB(el.dataset.buytb)){renderTB();save();closeModal();}}
@@ -737,8 +762,8 @@ function passCard(){const p=passState(),n=passTier(),X=CFG.pass.xp,ready=passCla
 function shopTop(){return shopGiftHtml()+passCard();}
 /* v12 : événement du week-end (en cours, ou annoncé à partir du jeudi) */
 function evCard(){const now=Date.now(),e=weekendEvent(now),dw=dparts(now)[3];const nextMid=()=>{const [y,m,d]=dparts(now);return Date.UTC(y,m,d+1)-(TZOFF==null?-new Date(now).getTimezoneOffset():TZOFF)*60000;};
-  if(e){const end=nextMid()+(dw===6?864e5:0);return `<div class="evcard slab on"><span class="oart">${ic(EVICON[e],'ie')}</span><div style="min-width:0"><b>${t('ev_'+e)}</b></div><span class="evt">${t('ev_ends',{t:dur((end-now)/1000)})}</span></div>`;}
-  if(dw===4||dw===5){const n=nextEvent(now),st=nextMid()+(dw===4?864e5:0);return `<div class="evcard slab"><span class="oart">${ic(EVICON[n],'ie')}</span><div style="min-width:0"><b>${t('ev_'+n)}</b></div><span class="evt">${t('ev_soon',{t:dur((st-now)/1000)})}</span></div>`;}
+  if(e){const end=nextMid()+(dw===6?864e5:0);return `<div class="evcard slab on" data-det="ev" role="button" tabindex="0"><span class="oart">${ic(EVICON[e],'ie')}</span><div style="min-width:0"><b>${t('ev_'+e)}</b></div><span class="evt">${t('ev_ends',{t:dur((end-now)/1000)})}</span></div>`;}
+  if(dw===4||dw===5){const n=nextEvent(now),st=nextMid()+(dw===4?864e5:0);return `<div class="evcard slab" data-det="ev" role="button" tabindex="0"><span class="oart">${ic(EVICON[n],'ie')}</span><div style="min-width:0"><b>${t('ev_'+n)}</b></div><span class="evt">${t('ev_soon',{t:dur((st-now)/1000)})}</span></div>`;}
   return '';}
 const EVICON={spark:'spark',joker:'star',build:'clock',gift:'box'};
 /* v12.9 : packs du week-end : contenu en icônes, 3 paliers, 1 achat chacun par événement */
@@ -755,11 +780,11 @@ function evChip(){qgridFit();const c=$('evChip');if(!c)return;const on=S.bestSta
 /* v12 : offre de la semaine, renouvelée chaque lundi */
 function weekOfferHtml(){const o=weekOffer(),got=!!S.week.wo,now=Date.now();const [y,m,d,dw]=dparts(now);const mon=Date.UTC(y,m,d+((8-dw)%7||7))-(TZOFF==null?-new Date(now).getTimezoneOffset():TZOFF)*60000;
   const parts=[o.m?`${ic('spark','ie')}${t('sh_pack',{t:dur(o.m*60)})}`:'',o.b?`${ic('bolt','ie')}${t('sh_gemboost',{n:o.b})}`:''].filter(Boolean).join(' + ');
-  return `<div class="offer slab wo"><span class="oart">${ic('star','ig')}</span><div style="min-width:0"><b>${t('wo_title')}</b><p>${parts}</p><p class="sub">${got?ic('check'):ic('clock')+' '+dur((mon-now)/1000)}</p></div><button class="b b-gem sm stk" id="weekOffer" ${got||S.gems<o.g?'disabled':''}>${got?ic('check'):`${woRef(o)>o.g?`<s class="was">${woRef(o)}</s>`:''}<span>${ic('gem')}${o.g}</span>`}</button></div>`;}
+  return `<div class="offer slab wo" data-det="wo" role="button" tabindex="0"><span class="oart">${ic('star','ig')}</span><div style="min-width:0"><b>${t('wo_title')}</b><p>${parts}</p><p class="sub">${got?ic('check'):ic('clock')+' '+dur((mon-now)/1000)}</p></div><button class="b b-gem sm stk" id="weekOffer" ${got||S.gems<o.g?'disabled':''}>${got?ic('check'):`${woRef(o)>o.g?`<s class="was">${woRef(o)}</s>`:''}<span>${ic('gem')}${o.g}</span>`}</button></div>`;}
 /* prix habituel de l'offre : production au tarif du pack de 4 h, boost au tarif du boost en gemmes */
 const woRef=o=>{const pk=CFG.sparkShop.packs.find(p=>p.min===240)||CFG.sparkShop.packs[0];return Math.round((o.m||0)*pk.g/pk.min+(o.b||0)*CFG.boost.gemsPrice/CFG.boost.gemsH);};
 function shopGiftHtml(){
-  let h=`<div class="offer slab sgift"><span class="oart">${ic('box','ig')}</span><div style="min-width:0"><b>${t('sg_title')}${S.day.sgift?'':RD}</b></div><button class="b b-gem sm" id="shopGift" ${S.day.sgift?'disabled':''}>${S.day.sgift?ic('check'):ic('gem')+shopGiftG()}</button></div>`;
+  let h=`<div class="offer slab sgift" data-det="sgift" role="button" tabindex="0"><span class="oart">${ic('box','ig')}</span><div style="min-width:0"><b>${t('sg_title')}${S.day.sgift?'':RD}</b></div><button class="b b-gem sm" id="shopGift" ${S.day.sgift?'disabled':''}>${S.day.sgift?ic('check'):ic('gem')+shopGiftG()}</button></div>`;
   return h;
 }
 let passPage=-1;

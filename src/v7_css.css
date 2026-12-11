@@ -429,3 +429,8 @@ body{margin:0}
 
 /* v15 : icônes illustrées, un peu plus grandes dans les listes de boosters et de recherches */
 .bprow .bpic .i{width:30px;height:30px}
+/* v15 : lignes touchables → détail */
+[data-det]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 70ms ease-out}
+[data-det]:active{transform:scale(.985)}
+[data-det]:focus-visible{outline:2px solid var(--beam);outline-offset:2px}
+.mart.det .i{width:56px;height:56px}
