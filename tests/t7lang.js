@@ -16,7 +16,7 @@ for(const lang of ['fr','en','es','de','pt','it']){
   // modales
   await p.evaluate(()=>window.__G.setTab('home'));await p.evaluate(()=>{document.getElementById('prest').click();});texts.push(await p.evaluate(()=>document.getElementById('modal').innerText));await p.evaluate(()=>document.querySelector('#modal [data-close]').click());
   await p.evaluate(()=>{document.getElementById('titan').click();});texts.push(await p.evaluate(()=>document.getElementById('modal').innerText));await p.evaluate(()=>document.querySelector('#modal [data-close]').click());
-  await p.evaluate(()=>{const G=window.__G;G.S.run.srate=5;G.S.lastSeen=Date.now()-3600e3;G.offlineModal(G.offlineGains());});texts.push(await p.evaluate(()=>document.getElementById('modal').innerText));await p.evaluate(()=>document.getElementById('offOk').click());
+  await p.evaluate(()=>{const G=window.__G;G.S.run.brate=5;G.S.run.res=1e6;G.S.lastSeen=Date.now()-3600e3;G.offlineModal(G.offlineGains());});texts.push(await p.evaluate(()=>document.getElementById('modal').innerText));await p.evaluate(()=>document.getElementById('offOk').click());
   const all=texts.join('\n');
   const raw=all.match(/\b(u_|j_|tb_|q_|o\d+|at_|pr_|sh_|lg_|pre_|titan_|off_|net_|wp_|th\d_|g_|gd_|gq_|cl_)\w*/g)||[];
   const frLeak=lang!=='fr'&&/Étape|Réfraction|Atelier|Quêtes|Boutique|éclats|étincelles/.test(all);

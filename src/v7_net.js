@@ -26,7 +26,7 @@ function syncClock(res){if(res&&res.now){clockOff=res.now-_dateNow();}}
 function mergeSave(o){const f=fresh();const m=Object.assign({},f,o);for(const k of ['up','st','settings','run','day','week','login','wp'])m[k]=Object.assign({},f[k],o[k]||{});m.run.tb=Object.assign({},f.run.tb,(o.run||{}).tb||{});return migrate(m);}
 /* v12.8 : identifiant de CETTE installation + version serveur dont part la simulation (voir pf_core : stale) */
 const INST=(()=>{try{let v=localStorage.getItem('prisme-inst');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('prisme-inst',v);}return v;}catch(e){return 'x';}})();
-function simSnap(){snapBoard();const r=S.run;return {i:INST,b:S.srvAt||0,run:{sparks:r.sparks,stage:r.stage,max:r.max,tb:Object.assign({},r.tb),fled:!!r.fled,cells:r.cells,brate:r.brate||0,srate:r.srate||0,krate:r.krate||0},
+function simSnap(){snapBoard();const r=S.run;return {i:INST,b:S.srvAt||0,run:{sparks:r.sparks,stage:r.stage,max:r.max,tb:Object.assign({},r.tb),fled:!!r.fled,cells:r.cells,brate:r.brate||0,srate:r.srate||0,krate:r.krate||0,res:r.res||0},
   st:{merges:S.st.merges,manual:S.st.manual,kills:S.st.kills,bosses:S.st.bosses,jokerUses:S.st.jokerUses,maxCombo:S.st.maxCombo,tuto:S.st.tuto,namePrompted:S.st.namePrompted,hintW:S.st.hintW},
   day:{merges:S.day.merges,kills:S.day.kills,bosses:S.day.bosses,tb:S.day.tb||0,jokers:S.day.jokers,combo:S.day.combo||0},week:{kills:S.week.kills,merges:S.week.merges|0,bosses:S.week.bosses|0},bestiary:S.bestiary,settings:S.settings,league:S.league};}
 let srvQ=Promise.resolve(),srvLast=0,srvErr=0,onServer=()=>{};
@@ -43,11 +43,11 @@ function act(action,payload,localFn){
   const sent=S.run.sparks; /* v11.6 : APRÈS l'action locale. Avant, l'effet de l'action sur les étincelles était compté deux fois
      (une fois par le serveur, une fois dans « ce qui a bougé pendant l'aller-retour ») → étincelles gonflées puis rabotées par le serveur (anomalie). */
   if(!NET.on)return out;
-  const ent={action,fn:REPLAY.has(action)&&localFn?localFn:null};PEND.push(ent);
+  const ent={action,fn:REPLAY.has(action)&&localFn?localFn:null,res:S.run.res||0};PEND.push(ent);
   srvQ=srvQ.then(()=>actNow(action,payload,snap,sent,1,ent)).catch(()=>null).then(()=>pendDrop(ent));
   return out;
 }
-const actAsync=(action,payload)=>{const snap=simSnap(),sent=S.run.sparks;const ent={action,fn:null};PEND.push(ent);const p=srvQ.then(()=>actNow(action,payload,snap,sent,1,ent));srvQ=p.catch(()=>null).then(()=>pendDrop(ent));return p;};
+const actAsync=(action,payload)=>{const snap=simSnap(),sent=S.run.sparks;const ent={action,fn:null,res:S.run.res||0};PEND.push(ent);const p=srvQ.then(()=>actNow(action,payload,snap,sent,1,ent));srvQ=p.catch(()=>null).then(()=>pendDrop(ent));return p;};
 async function actNow(action,payload,snap,sent,retry=1,ent=null){
   if(!NET.on)return null;
   const body={id:DEV.id,secret:DEV.s,action,payload:payload||{},sim:snap,tz:-new Date().getTimezoneOffset(),lang:LANG,name:S.name,demo:true};
@@ -63,19 +63,20 @@ async function actNow(action,payload,snap,sent,retry=1,ent=null){
   finally{clearTimeout(to);}
   if(!d||!d.ok){if(!d||d.err!=='rate')evBack();onServer({action,fail:d&&d.err});return d;}
   srvErr=0;srvLast=_dateNow();netReady=true;syncClock({now:d.now});
-  applyServer(d,sent);
+  applyServer(d,sent,ent?ent.res:null);
   if(ent)pendDrop(ent);{const sp=S.run.sparks;pendReplay();S.run.sparks=sp;} /* les étincelles des actions en attente sont déjà dans « ce qui a bougé » : ne pas les rejouer */
   onServer({action,d});
   return d;
 }
 /* l'état serveur remplace le nôtre ; on conserve seulement ce qui a bougé pendant l'aller-retour */
-function applyServer(d,sent){
+function applyServer(d,sent,res0=null){
   setTimeout(()=>{if(S.st&&S.st.tuto>=3&&typeof tutoStep!=='undefined'&&tutoStep>0&&tutoStep<4){tutoStep=0;const h=document.getElementById('hint');if(h)h.hidden=true;}},0); /* v14.1 : joueur confirmé sur un nouvel appareil */
   const st=d.state,prev=S,an=d.anomalies||[];
   if(d.result&&d.result.stale){S=mergeSave(st);if(typeof newRun==='function'&&typeof R!=='undefined'&&R)try{newRun();}catch(e){}return;} /* v12.8 : partie du serveur reprise telle quelle (autre appareil plus à jour) */
   const gained=prev.run.sparks-sent; // v11.6 : peut être négatif (boosters achetés pendant l'aller-retour) ; borné à 0 avant → étincelles dépensées rendues, boosters gratuits
   const m=mergeSave(st);
   m.run.sparks=an.includes('sparks')?st.run.sparks:Math.max(0,st.run.sparks+gained);
+  m.run.res=Math.max(0,(st.run.res||0)+(res0==null?0:(prev.run.res||0)-res0)); /* v16.1 : réserve d'absence : même règle que les étincelles */
   if(!an.includes('stage')){m.run.stage=Math.max(st.run.stage,prev.run.stage);m.run.max=Math.max(st.run.max,prev.run.max);m.maxStage=Math.max(st.maxStage,prev.maxStage);m.bestStage=Math.max(st.bestStage,prev.bestStage);}
   m.settings=Object.assign({},m.settings,prev.settings); // préférences locales prioritaires
   m.run.tb=prev.run.tb;m.run.cells=prev.run.cells;m.run.fled=prev.run.fled;m.run.fledAt=prev.run.fledAt;m.run.brate=prev.run.brate;m.run.srate=prev.run.srate;m.run.krate=prev.run.krate;m.run.rate=prev.run.rate;

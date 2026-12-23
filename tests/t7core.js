@@ -13,7 +13,7 @@ function buyAll(){for(let k=0;k<30;k++){let best=null,bc=Infinity;for(const key 
 function research(){P.tickBuild(NOW);for(const u of P.ALLUP){if(S().build.length>=S().slots)break;if(P.upLocked(u)||P.inBuild(u.id))continue;const c=P.upCost(u);if(isFinite(c)&&c<=S().run.sparks*0.5)P.startBuild(u.id,NOW);}}
 // état serveur miroir : on part du même état, puis on envoie la simulation toutes les 30 s
 let server=JSON.parse(JSON.stringify(S()));let anomalies=[],syncs=0;
-function snapshot(){const s=S();return {run:{sparks:s.run.sparks,stage:s.run.stage,max:s.run.max,tb:s.run.tb,fled:s.run.fled,brate:s.run.brate,srate:s.run.srate,krate:s.run.krate},st:s.st,day:s.day,week:s.week};}
+function snapshot(){const s=S();return {run:{sparks:s.run.sparks,stage:s.run.stage,max:s.run.max,tb:s.run.tb,fled:s.run.fled,brate:s.run.brate,srate:s.run.srate,krate:s.run.krate,res:s.run.res},st:s.st,day:s.day,week:s.week};}
 function sync(){const prevServer=JSON.parse(JSON.stringify(server));const r=pfApply(src,server,{action:'sync',sim:snapshot(),tz:120},NOW);server=r.state;syncs++;if(r.anomalies.length){const {pfMaxStage,pfMaxDps,pfMakeEngine:mk}=require('./pf_core.js');const Gs=mk(src,NOW);Gs.S=JSON.parse(JSON.stringify(prevServer));anomalies.push([Math.round((NOW-Date.UTC(2026,9,5,8))/1000),r.anomalies,'phone stage',S().run.stage,'server before',prevServer.run.stage,'cap',pfMaxStage(Gs,prevServer.run.stage,30),'dps',pfMaxDps(Gs,30).toExponential(2),'tb',JSON.stringify(prevServer.run.tb),'up.st_birth',prevServer.up.st_birth,'cells',(S().run.cells||[]).length]);}
   // le serveur fait foi pour les recherches : on recopie up/build côté téléphone (comme le vrai client)
   S().up=JSON.parse(JSON.stringify(server.up));S().build=JSON.parse(JSON.stringify(server.build));}
@@ -80,7 +80,7 @@ T('aucune anomalie pour un joueur honnête très actif',anomalies.length===0);if
  { const c0=S.chest|0;S.st.manual=10; }
  r=pfApply(src2,S,{action:'login'},now+230000);T('calendrier : jour 1',r.result.ok);S=r.state;T('serveur : le calendrier remplit le coffre',(S.chest|0)>0);r=pfApply(src2,S,{action:'login'},now+230000);T('calendrier : une fois par jour',r.result.err==='claimed');
  r=pfApply(src2,S,{action:'hack'},now+230000);T('action inconnue refusée',r.result.err==='action');
- S.lastSeen=now+230000;S.run.srate=3;r=pfApply(src2,S,{action:'hello',sim:{run:{sparks:S.run.sparks}}},now+230000+5*3600e3);T('hors-ligne : 2 h max, ×0,3, débit mémorisé',r.result.offline&&r.result.offline.sparks===Math.floor(3*7200*0.3)&&r.state.run.sparks>=S.run.sparks+6000);S=r.state;
+ S.lastSeen=now+230000;S.run.brate=3;S.run.res=1e5;r=pfApply(src2,S,{action:'hello',sim:{run:{sparks:S.run.sparks}}},now+230000+5*3600e3);T('hors-ligne : 2 h max, 10 % du débit hors boost mémorisé',r.result.offline&&r.result.offline.sparks===2160&&r.state.run.sparks>=S.run.sparks+2160&&r.state.run.res===1e5-2160);S=r.state;
  /* v10 : cadeau du jour, pass de saison, couleur Saison */
  {let t0=now+230000+5*3600e3+30000;let g0=S.gems;r=pfApply(src2,S,{action:'shop_gift'},t0);T('v10 : cadeau du jour +5 gemmes',r.result.ok&&r.state.gems===g0+5);let S2=r.state;r=pfApply(src2,S2,{action:'shop_gift'},t0+1000);T('v10 : cadeau du jour une fois',r.result.err==='claimed');
   r=pfApply(src2,S2,{action:'skin',payload:{id:'saison'}},t0);T('v10 : couleur Saison non achetable',!r.result.ok);
@@ -100,6 +100,6 @@ T('aucune anomalie pour un joueur honnête très actif',anomalies.length===0);if
   {const G=pfMakeEngine(src2,t0);const prem=G.PASS.reduce((a,x)=>a+(x.p.g|0),0),free=G.PASS.reduce((a,x)=>a+(x.f.g|0),0),cost=G.passTierCost(10)*10;T('v12 : paliers achetés rentables avec le pass, gain borné par saison (≤ 400 gemmes)',prem===1280&&free===120&&prem+free>cost&&prem+free-cost<=400&&free<cost);}
   r=pfApply(src2,S2,{action:'purchase',payload:{id:'pass'},demo:true},t0);T('v10 : pass non rachetable dans la saison',!r.result.ok);
   r=pfApply(src2,S2,{action:'sync'},t0+29*864e5);T('v10 : nouvelle saison : pass remis à zéro au premier usage',(()=>{const G=pfMakeEngine(src2,t0+29*864e5);G.S=r.state;return G.passState().prem===false&&G.passTier()===1; /* v12.3 : palier 1 offert */})());}
- r=pfApply(src2,S,{action:'ad',payload:{kind:'offline'}},now+230000+5*3600e3+10000);T('pub hors-ligne : doublé une fois',r.result.ok&&r.result.sparks===6480);S=r.state;r=pfApply(src2,S,{action:'ad',payload:{kind:'offline'}},now+230000+5*3600e3+20000);T('…pas deux',r.result.err==='nooff');
+ r=pfApply(src2,S,{action:'ad',payload:{kind:'offline'}},now+230000+5*3600e3+10000);T('pub hors-ligne : doublé une fois',r.result.ok&&r.result.sparks===2160);S=r.state;r=pfApply(src2,S,{action:'ad',payload:{kind:'offline'}},now+230000+5*3600e3+20000);T('…pas deux',r.result.err==='nooff');
 }
 console.log(`t7core : ${ok} OK, ${ko} KO`);

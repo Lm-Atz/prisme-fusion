@@ -4,13 +4,14 @@ const CFG={
   dmg:{base:2.6,combo:0.12,manual:1.6},
   shards:{kill:(n,type)=>type==='boss'?4*n:type==='mini'?n:n/25}, // éclats hors Réfraction : surtout les boss
   sparks:{merge:l=>0.15*l,manual:2,kill:n=>0.8*Math.pow(1.18,ne(n))*(1+2*Math.max(0,1-(n-1)/15))}, // coup de pouce ×3 à l'étage 1, fondu jusqu'à l'étage 16
-  enemy:{hp:n=>400*Math.pow(1.6,ne(n)-1)*(n%10===0?3:n%5===0?2:1)*(n<5?[0.06,0.25,0.5,0.8][n-1]:1), // v9.9 : 4 premiers ennemis allégés (premier tué en quelques secondes)
+  enemy:{hp:n=>400*Math.pow(1.6,ne(n)-1)*slowMul(n)*(n%10===0?3:n%5===0?2:1)*(n<5?[0.06,0.25,0.5,0.8][n-1]:1), // v9.9 : 4 premiers ennemis allégés (premier tué en quelques secondes)
    bossTime:60,bossRetry:60,atkEvery:9,windup:3},
   tb:{ // boosters temporaires : coût de base, croissance, plafond
     cad:{c0:10,g:1.45,max:30},birth:{c0:300,g:6,max:5},auto:{c0:60,g:1.55,max:30},power:{c0:25,g:1.45,max:40,m:1.12},spark:{c0:50,g:1.5,max:30,m:1.08}}, // v12.2 : m = effet par niveau (Force et Gain absorbent Puissance et Étincelles)
   prestige:{minStage:30,mult:0.2,shards:n=>Math.floor(10*Math.pow(1.15,ne(n))),ppX:1.5,first:2}, // first : points offerts à la première Réfraction (de quoi débloquer l'auto-fusion et l'achat auto)
   refr:{reset:['atk','grid','eco'],memCost:0.5,runCost:3,ppAuto:k=>Math.min(3,1+Math.floor(k/3))}, // v9.4 : Attaque/Plateau/Économie repartent à zéro à chaque Réfraction ; « mémoire » = re-recherche instantanée et moitié prix ; automatisations payées en points de réfraction
-  offline:{capH:k=>2+k,rateWindow:60,factor:0.3},
+  slow:{from:30,to:100,k:1.12}, // v16.1 : ralentissement : entre ces étapes, chaque étape ajoute ×1,12 aux PV (×1,79 par étape au lieu de ×1,6) ; constant ensuite (nombres finis)
+  offline:{capH:k=>2+k,rateWindow:60,factor:0.1,share:0.25,shareLvl:0.015,shareMax:10,sharePass:0.1}, // v16.1 : absence = 10 % du débit hors boost ×2, dans la limite d'une réserve remplie en jouant : 25 % des étincelles gagnées, +1,5 point par niveau de Veille (10 niveaux), +10 points avec le pass → jamais plus de 50 %
   titan:{time:45,days:[2,4,6],free:2,ticketGems:20,stage:10}, // v12.6 : Titan dès l'étape 10, comme l'onglet Clan // jours : 0 = dimanche
   build:{timeX:1.5,gemSec:300,adCut:1800,slotGems:[300,600],jslotGems:[200,400]},
   boost:{adH:1,loginH:2,gemsH:4,gemsPrice:25},
@@ -25,7 +26,7 @@ const CFG={
   rate:{window:120}, // référence : étincelles gagnées sur 2 min, hors boost ×2 publicitaire
   ads:{giftMin:10,shopMin:30,floor:{gift:60,shop:200},cap:{shop:5,boost:3,build:6,boss:5}}, // v9.7 : plafonds journaliers des pubs (sans eux, une pub toutes les 40 s rendait les achats en gemmes inutiles) // pubs = minutes de production, avec un minimum en étincelles
   league:{gems:r=>r===1?60:r===2?40:r===3?30:r<=5?20:r<=15?10:r<=25?5:2,minutes:r=>r===1?120:r<=3?60:r<=5?45:r<=15?30:r<=25?15:10,tiers:[[1,1],[2,2],[3,3],[4,5],[6,15],[16,25],[26,30]]}, // récompenses de fin de semaine (gemmes validées par le serveur, étincelles = minutes de production)
-  guild:{size:30,create:100,tiers:[200,600,1500,3000,6000],rewards:[{g:5,min:20},{g:10,min:45},{g:20,min:90},{g:35,min:180},{g:60,min:360,b:4}],pts:[10,20,30]}, // guilde : jauge hebdo = somme des points de quêtes de guilde des membres ; récompenses par palier, pour chaque membre
+  guild:{size:30,create:100,tiers:[200,600,1500,3000,6000],rewards:[{g:5,min:7},{g:10,min:15},{g:20,min:30},{g:35,min:60},{g:60,min:120,b:4}],pts:[10,20,30]}, // guilde : jauge hebdo = somme des points de quêtes de guilde des membres ; récompenses par palier, pour chaque membre
   bossExt:{sec:10,gems:10,hp:0.25,wait:4000}, // v14.1 : boss presque battu (≤ 25 % de PV quand le temps s'écoule) : +10 s contre une pub ou 10 gemmes, une fois par combat ; le combat se fige 4 s pendant le choix
   late:{from:100,k1:0.3,until:3000,k2:0.08}, // v14 : fin de partie infinie : après l'étape 100, chaque étape compte pour 0,3 étape « exponentielle » (PV ×1,15 au lieu de ×1,6) ; après 3000, 0,08 → plus de mur des nombres avant ~9 000 étapes
   lum:{min:60,cap:24,m:1.005}, // v14 : Lumière : à chaque Réfraction (record de la course ≥ 60), 1 point par heure écoulée depuis la précédente (24 max) ; chaque point = dégâts ×1,005, pour toujours. Liée au temps, pas au nombre de Réfractions : pas d'emballement
@@ -35,6 +36,7 @@ const CFG={
 const THEMES=[0,1,2,3,4].map(i=>({get mob(){return t('th'+i+'_mob')},get mini(){return t('th'+i+'_mini')},get boss(){return t('th'+i+'_boss')},get titan(){return t('th'+i+'_titan')},atk:['lock','burn','fog','heal','shuffle'][i],get atkT(){return t('th'+i+'_atk')}}));
 const WORLDS=[{h:188,k:0},{h:22,k:-3},{h:255,k:2},{h:145,k:-5},{h:310,k:5}].map((w,i)=>Object.defineProperty(w,'n',{get(){return t('w'+i)},enumerable:true}));
 const ne=n=>{const L=CFG.late;return n<=L.from?n:L.from+L.k1*(Math.min(n,L.until)-L.from)+L.k2*Math.max(0,n-L.until);}; // v14 : étape « exponentielle » effective
+const slowMul=n=>{const L=CFG.slow;return Math.pow(L.k,Math.max(0,Math.min(n,L.to)-L.from));};
 const worldOf=n=>Math.floor((n-1)/10)+1;
 /* v14 : mondes infinis : après le 1er tour des 5 mondes, chaque tour reçoit le nom d'une étoile (identique dans toutes les langues) et une teinte décalée */
 const STARS=['Vega','Orion','Lyra','Sirius','Altaïr','Rigel','Deneb','Antarès','Capella','Polaris','Aldébaran','Bételgeuse','Spica','Arcturus','Procyon','Castor','Pollux','Mira','Electra','Maïa','Alcor','Mizar','Thuban','Achernar','Canopus','Hadar','Mimosa','Shaula','Nunki','Alnair'];
@@ -87,7 +89,7 @@ const UPG=[
   {id:'board',g:'start',get t(){return t('u_board')},d:k=>k?t('u_board_d1'):t('u_board_d0'),c:k=>[400,60000][k],time:k=>[7200,86400][k],max:2,req:k=>k?30:12},
   {id:'sursis',g:'grid',get t(){return t('u_sursis')},d:k=>t('u_sursis_d',{n:k+2}),c:k=>1200*Math.pow(1.7,k),time:T(600,1.3),max:6,req:10},
   // Économie
-  {id:'off',g:'start',get t(){return t('u_off')},d:k=>t('u_off_d',{n:2+k+1}),c:k=>500*Math.pow(1.6,k),time:T(900,1.3),max:Infinity,req:5},
+  {id:'off',g:'start',get t(){return t('u_off')},d:k=>t('u_off_d',{n:2+k+1,p:dec(100*(CFG.offline.share+CFG.offline.shareLvl*Math.min(CFG.offline.shareMax,k+1)),1)}),c:k=>500*Math.pow(1.6,k),time:T(900,1.3),max:Infinity,req:5},
   {id:'killspark',g:'eco',get t(){return t('u_killspark')},d:k=>t('u_killspark_d',{n:15*(k+1)}),c:k=>800*Math.pow(1.45,k),time:T(300,1.25),max:Infinity,req:10},
   // Jokers
   {id:'catal',g:'jok',get t(){return t('u_catal')},d:k=>t('u_catal_d',{n:8*(k+1)}),c:k=>2000*Math.pow(1.6,k),time:T(900,1.35),max:8,req:8},
@@ -125,6 +127,7 @@ const KEY='prisme-fusion-v7';
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===3){const f=fresh();const merged=Object.assign({},f,o);for(const k of ['up','st','settings','run','day','week','login','wp'])merged[k]=Object.assign({},f[k],o[k]||{});merged.run.tb=Object.assign({},f.run.tb,(o.run||{}).tb||{});migrate(merged);S=merged;}}}catch(e){}}
 function snapBoard(){if(!R||!R.cells)return;S.run.cells=R.cells.map(c=>!c?0:c.l?(c.k==='gold'?-c.l:c.l):c.k==='joker'?'j':0);}
 function migrate(m){delete m.idle;if(!m.mem)m.mem={};if(Array.isArray(m.build)&&m.up)m.build=m.build.filter(b=>{const u=UPG.find(x=>x.id===b.id);if(u&&(u.g==='auto'||u.g==='refr'||CFG.refr.reset.includes(u.g))){m.up[u.id]=(m.up[u.id]||0)+1;return false;}return !!(u||ALLUP.find(x=>x.id===b.id));}); // v12.2 : améliorations de partie et Éveil immédiats : une recherche en cours est acquise ; recherche supprimée (Puissance, Étincelles) : retirée // v9.4 : automatisation en cours = acquise
+  if(m.run&&m.run.res==null)m.run.res=(m.run.brate||0)*CFG.offline.capH(0)*3600*CFG.offline.factor; /* v16.1 : partie d'avant la réserve : une absence de base offerte */
   if(!m.runAt)m.runAt=Date.now(); /* v14 */if(m.day&&!Array.isArray(m.day.gq))m.day.gq=[];if(m.shards>0){m.run.sparks=(m.run.sparks||0)+m.shards;}delete m.shards;return m;} // v8.4 : les éclats deviennent des étincelles
 function save(){S.lastSeen=Date.now();snapBoard();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function roll(){passState(); /* v12.3 : pass de la saison créé des deux côtés (téléphone et serveur) */if(S.st.lastDay!==dayKey()){S.st.days++;S.st.lastDay=dayKey();}if(S.day.k!==dayKey()){S.day={k:dayKey(),merges:0,kills:0,bosses:0,ads:0,buildAds:0,collects:0,jokers:0,titans:0,tb:0,gifts:0,combo:0,prestiges:0,started:0,claimed:[],gq:[]};}pickDaily(); /* v12.6 : relu à chaque fois depuis S.day.qd (le serveur peut l'avoir fixé) */if(S.week.k!==weekKey()){S.week={k:weekKey(),best:0,kills:0,prestiges:0,collects:0,titans:0,merges:0,bosses:0,claimed:[]};S.league=null;}pickWeekly();}
@@ -139,6 +142,9 @@ function giftRoll(){
   return {k:'b',v:0.5};
 }
 function giftOK(){roll();return true;}
+/* v16.1 : réserve d'absence : une part de ce qu'on gagne en jouant, versée quand on est parti */
+const offShare=()=>{const O=CFG.offline;return O.share+O.shareLvl*Math.min(O.shareMax,S.up.off|0)+(premOn()?O.sharePass:0);};
+const resAdd=sp=>{S.run.res=(S.run.res||0)+sp*offShare();};
 const pushBase=sp=>pushWin(R.baseWin,R.t,sp/(boosted()?2:1),CFG.rate.window);
 const rateMin=()=>(S.run.brate||0)*60; // étincelles par minute, référence des pubs et des packs
 const adSparks=kind=>Math.max(CFG.ads.floor[kind],Math.floor(rateMin()*CFG.ads[kind+'Min']));
@@ -303,7 +309,7 @@ function fireOne(i,C){
   if(w.id==='pen'){R.burn={dps:Math.max(R.burn&&R.burn.until>R.t?R.burn.dps:0,d*0.35*p),until:R.t+3+S.up.brule};}
   if(w.id==='hex')for(const id in R.jk)R.jk[id]=Math.min(jokerNeed(id),R.jk[id]+0.5*p);
   if(w.id==='oct'&&R.mode==='boss'){R.bossT=Math.min(R.bossT+0.4*p,CFG.enemy.bossTime);}
-  if(w.id==='star'){const sp=0.15*l*p*sparkMult();S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);hooks.harvest(i,sp);}
+  if(w.id==='star'){const sp=0.15*l*p*sparkMult();S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);resAdd(sp);hooks.harvest(i,sp);}
   applyDamage(i,d,crit,w);
 }
 function fireTick(dt){
@@ -314,8 +320,8 @@ function fireTick(dt){
 function doMerge(into,l,gold,manual){
   R.cells[into]={l};if(gold)R.cells[into].k='gold';
   S.st.merges++;S.day.merges++;S.week.merges=(S.week.merges|0)+1;if(manual){S.st.manual++;R.combo=Math.min(R.combo+1,30);R.comboT=3;if(R.combo>S.st.maxCombo)S.st.maxCombo=R.combo;if(R.combo>(S.day.combo||0))S.day.combo=R.combo;}
-  const sp=CFG.sparks.merge(l)*sparkMult()*(manual?CFG.sparks.manual:1);S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);
-  if(gold)S.run.sparks+=Math.max(1,Math.round(l*lootMult()));
+  const sp=CFG.sparks.merge(l)*sparkMult()*(manual?CFG.sparks.manual:1);S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);resAdd(sp);
+  if(gold){const gd=Math.max(1,Math.round(l*lootMult()));S.run.sparks+=gd;resAdd(gd);}
   for(const id in R.jk)R.jk[id]=Math.min(jokerNeed(id),R.jk[id]+1);
   for(const j of nb(into))if(R.cells[j]&&R.cells[j].k==='lock'){R.cells[j]=null;hooks.unlock(j);}
   hooks.merge(into,l,gold,manual);
@@ -344,9 +350,9 @@ function snapTarget(from,x,y){
 }
 function onKill(){
   const E=R.E,n=E.stage;S.st.kills++;S.day.kills++;S.week.kills++;
-  const sp=CFG.sparks.kill(n)*(E.type==='boss'?5:E.type==='mini'?2:1)*(1+0.15*S.up.killspark)*sparkMult();S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);pushWin(R.killWin,R.t,1);
+  const sp=CFG.sparks.kill(n)*(E.type==='boss'?5:E.type==='mini'?2:1)*(1+0.15*S.up.killspark)*sparkMult();S.run.sparks+=sp;pushWin(R.sparkWin,R.t,sp);pushBase(sp);resAdd(sp);pushWin(R.killWin,R.t,1);
   if(E.type!=='mob'){const k=String(n);if(!S.bestiary[k]||R.bossT>S.bestiary[k])S.bestiary[k]=Math.round(E.type==='boss'?CFG.enemy.bossTime-R.bossT:0);if(E.type==='boss'){S.st.bosses++;S.day.bosses++;S.week.bosses=(S.week.bosses|0)+1;}}
-  const sh=CFG.shards.kill(n,E.type)*lootMult();if(sh>0){S.run.sparks+=sh;R.shardAcc=(R.shardAcc||0)+sh;}
+  const sh=CFG.shards.kill(n,E.type)*lootMult();if(sh>0){S.run.sparks+=sh;resAdd(sh);R.shardAcc=(R.shardAcc||0)+sh;}
   hooks.kill(E,sp,sh);
   if(R.mode==='boss'){R.mode='farm';S.run.fled=false;clearLocks();}
   if(S.run.fled){R.E=enemyFor(n);R.E.hp=R.E.max;return;} // ferme sur l'étape précédente
@@ -392,22 +398,22 @@ function doPrestige(){
   for(const b of S.build){const u=upById(b.id);if(u&&reset(u))S.mem[u.id]=Math.max(S.mem[u.id]||0,lvlOf(u)+1);}
   S.build=S.build.filter(b=>{const u=upById(b.id);return !(u&&reset(u));});
   for(const u of UPG)if(reset(u)){S.mem[u.id]=Math.max(S.mem[u.id]||0,S.up[u.id]||0);S.up[u.id]=0;}
-  S.run={sparks:g,stage:1,tb:{cad:0,birth:0,auto:0,power:0,spark:0},max:1,fled:false,fledAt:0,rate:0,srate:0,krate:0};
-  S.run.cells=null;if(R){const N=boardN();if(R.N!==N){R.N=N;R.cells=Array(N*N).fill(null);hooks.grow&&hooks.grow(N);}R.cells.fill(null);R.mode='farm';R.E=enemyFor(1);R.combo=0;R.burn=null;R.dmgWin=[];R.sparkWin=[];R.baseWin=[];R.killWin=[];for(let i=0;i<3;i++)spawnOne();}
+  S.run={sparks:g,stage:1,tb:{cad:0,birth:0,auto:0,power:0,spark:0},max:1,fled:false,fledAt:0,rate:0,srate:0,krate:0,res:0};
+  S.run.cells=null;if(R){const N=boardN();if(R.N!==N){R.N=N;R.cells=Array(N*N).fill(null);hooks.grow&&hooks.grow(N);}R.cells.fill(null);R.mode='farm';if(R.extWait){R.extWait=0;hooks.bossNear(false);} /* v16.1 : Réfraction pendant le choix « +10 s » : le boss fuyait ensuite à l'étape 0 et le jeu plantait */R.E=enemyFor(1);R.combo=0;R.burn=null;R.dmgWin=[];R.sparkWin=[];R.baseWin=[];R.killWin=[];for(let i=0;i<3;i++)spawnOne();}
   hooks.prestige(g);return g;
 }
 function maybeAutoPrestige(){const g=prestigeGain(),thr=[1,0.5,0.25,0.1,0.05][Math.min(S.up.au_prestige-1,4)];if(g>0&&g>=Math.max(50,S.run.sparks*thr)){if(hooks.autoPrestige)hooks.autoPrestige();else doPrestige();}} // v11.6 : côté téléphone, passe par le serveur (sinon Réfraction perdue)
 /* ---------- hors-ligne ---------- */
 function offlineGains(now=Date.now()){
   const el=(now-S.lastSeen)/1000;if(el<30)return null;
-  const capS=(2+S.up.off+(premOn()?CFG.pass.perks.offH:0))*3600,sec=Math.min(el,capS);
-  const sparks=Math.floor((S.run.srate||0)*sec*CFG.offline.factor*bonusMul('off'));
+  const capS=(CFG.offline.capH(S.up.off)+(premOn()?CFG.pass.perks.offH:0))*3600,sec=Math.min(el,capS);
+  const base=Math.min((S.run.brate||0)*sec*CFG.offline.factor,S.run.res||0),sparks=Math.floor(base*bonusMul('off'));
   let stages=0;if(S.up.au_exped&&S.run.krate){const expS=Math.min(el,2*S.up.au_exped*3600);stages=Math.floor(S.run.krate*expS*0.5);
     const maxAdv=Math.max(0,(Math.floor((S.run.stage-1)/10)+1)*10-1-S.run.stage); // jamais au-delà du prochain boss
     stages=Math.min(stages,maxAdv);}
-  return {sec,sparks,stages,elapsed:el};
+  return {sec,sparks,stages,elapsed:el,base};
 }
-function applyOffline(o,mult=1){S.run.sparks+=o.sparks*mult;if(o.stages){S.run.stage+=o.stages;S.run.max=Math.max(S.run.max,S.run.stage);S.maxStage=Math.max(S.maxStage,S.run.stage);S.bestStage=Math.max(S.bestStage,S.run.stage);if(R){R.E=enemyFor(S.run.stage);}}}
+function applyOffline(o,mult=1){S.run.res=Math.max(0,(S.run.res||0)-(o.base||0));S.run.sparks+=o.sparks*mult;if(o.stages){S.run.stage+=o.stages;S.run.max=Math.max(S.run.max,S.run.stage);S.maxStage=Math.max(S.maxStage,S.run.stage);S.bestStage=Math.max(S.bestStage,S.run.stage);if(R){R.E=enemyFor(S.run.stage);}}}
 /* ---------- jokers ---------- */
 function placeJokerPiece(){if(R.cells.filter(c=>c&&c.k==='joker').length>=3)return -1;let e=emptyCells();let i;if(e.length)i=e[Math.floor(Math.random()*e.length)];else{i=R.cells.reduce((m,c,j)=>c&&c.l&&(m<0||c.l<R.cells[m].l)?j:m,-1);if(i<0)return -1;}R.cells[i]={k:'joker'};hooks.spawn(i);return i;}
 function useJoker(id){
@@ -605,11 +611,11 @@ function addSpend(p){const s=spendNow();s.eur=Math.round((s.eur+p)*100)/100;}
 /* v11 : gratuit = 2 gemmes un palier sur deux, 10 min de production sinon ; premium = 8 gemmes, 50 tous les 10 paliers, boost 4 h aux paliers 25/50/75/100, couleur Saison au 100 (≈ 1 220 gemmes) */
 /* v12 : premium = 8 gemmes, coffre (2 h de production + boost 2 h) tous les 5 paliers, 80 gemmes tous les 10, couleur de la saison au 50 et sa version Éclat au 100 */
 /* v14 : pass refondu : la Lumière (dégâts définitifs) et les jetons de recherche (une recherche terminée tout de suite) en font une vraie accélération.
-   gratuit : 15 min de production / 3 gemmes en alternance, boost 1 h tous les 5, +5 Lumière tous les 10, 1 jeton aux paliers 25/50/75/100
+   gratuit : 5 min de production (v16.1, 15 avant) / 3 gemmes en alternance, boost 1 h tous les 5, +5 Lumière tous les 10, 1 jeton aux paliers 25/50/75/100
    payant  : 8 gemmes, 1 jeton aux paliers en 3 et 7, coffre (2 h de production + boost 2 h) tous les 5, 80 gemmes + 10 Lumière tous les 10,
              couleur de la saison au 50, version Éclat + 40 Lumière au 100 (≈ 1 280 gemmes, 20 jetons, 140 Lumière) */
 const PASS=Array.from({length:CFG.pass.tiers},(_,i)=>{const n=i+1;
-  const f=Object.assign(n%10===0?{lum:5}:n%5===0?{b:1}:n%2?{m:15}:{g:3},n%25===0?{rt:1}:{});
+  const f=Object.assign(n%10===0?{lum:5}:n%5===0?{b:1}:n%2?{m:5}:{g:3},n%25===0?{rt:1}:{});
   const p=Object.assign(n%10===0?{g:80,lum:10}:n%5===0?{m:120,b:2,chest:1}:(n%10===3||n%10===7)?{rt:1}:{g:8},n===50?{skin:'S'}:{},n===CFG.pass.tiers?{skin:'SX',lum:50}:{});
   return {f,p};});
 const SEASON0=Date.UTC(2026,0,5); // un lundi : les saisons durent 4 semaines

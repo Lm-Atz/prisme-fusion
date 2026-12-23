@@ -1,4 +1,4 @@
-const VERSION='16.0 · arène 3D';
+const VERSION='16.1 · arène 3D';
 /* ================= icônes et correspondances ================= */
 const UPICON={st_cad:'hourglass',st_auto:'link',st_power:'swords',st_birth:'gem',st_spark:'spark',st_bank:'coin',au_merge:'link',au_buy:'bag',au_joker:'eye',au_boss:'crown',au_prestige:'prism',au_exped:'flag',au_titan:'flame',power:'swords',crit:'star',combo:'bolt',bossdmg:'crown',pierce:'breaker',lucky:'spark',chain:'link',gold:'coin',board:'grid',sursis:'clock',spark:'spark',loot:'bag',prod:'forge',cap:'box',off:'clock',killspark:'trophy',catal:'spark',cadence:'hourglass',rang:'star',eveil:'prism',brule:'flame',aura:'diamond'};
 const JICON={chameleon:'eye',magnet:'magnet',surge:'bolt',frost:'snow',prism:'prism',meteor:'meteor',breaker:'breaker'};
@@ -743,7 +743,7 @@ $('modal').addEventListener('click',e=>{
 let pendingOff=null;
 function offlineModal(o){
   pendingOff=o;renderStage();renderTB();
-  modal(`<div class="mart" style="color:var(--beam)">${ic('hourglass')}</div><h2>${t('off_title')}</h2><p>${t('off_p',{t:dur(o.elapsed)})}${o.elapsed>o.sec+60?t('off_counted',{t:dur(o.sec)}):''}.</p><div class="loot" style="color:var(--beam)">${ic('spark')}+${fmt(o.sparks)}</div>${o.stages?`<p>${t('off_exped',{n:o.stages})}</p>`:''}<div class="acts">${o.sparks>0?`<button class="b b-gold" id="offAd">${ic('tv')}${t('off_x2')}</button>`:''}<button class="b" id="offOk">${t('ok')}</button></div>`);
+  modal(`<div class="mart" style="color:var(--beam)">${ic('hourglass')}</div><h2>${t('off_title')}</h2><p>${t('off_p',{t:dur(o.elapsed)})}${o.elapsed>o.sec+60?t('off_counted',{t:dur(o.sec)}):''}.</p><div class="loot" style="color:var(--beam)">${ic('spark')}+${fmt(o.sparks)}</div>${o.sparks>0?`<p class="note">${t('off_res')}</p>`:''}${o.stages?`<p>${t('off_exped',{n:o.stages})}</p>`:''}<div class="acts">${o.sparks>0?`<button class="b b-gold" id="offAd">${ic('tv')}${t('off_x2')}</button>`:''}<button class="b" id="offOk">${t('ok')}</button></div>`);
 }
 function countUp(el,from,to,ms=900){const t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
 function flyShards(fromEl,toEl,n,onEach){

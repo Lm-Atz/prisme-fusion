@@ -38,7 +38,7 @@ const act=(S,action,payload,t,extra)=>pfApply(src,S,Object.assign({action,payloa
  // points de pass ×2 : quête du jour réclamée
  {const G2=eng(t);G2.S=JSON.parse(JSON.stringify(S));const p0=G2.passState().xp;G2.passXP(10);T('points de pass ×2 avec le premium',G2.passState().xp===p0+20);}
  // hors ligne : +4 h de plafond
- {const G3=eng(t+12*H);G3.S=JSON.parse(JSON.stringify(S));G3.S.lastSeen=t;G3.S.up.off=0;G3.S.run.srate=1;const o=G3.offlineGains(t+12*H);T('hors ligne : plafond 2 h + 4 h du pass',o.sec===6*3600);
+ {const G3=eng(t+12*H);G3.S=JSON.parse(JSON.stringify(S));G3.S.lastSeen=t;G3.S.up.off=0;G3.S.run.brate=1;G3.S.run.res=1e6;const o=G3.offlineGains(t+12*H);T('hors ligne : plafond 2 h + 4 h du pass',o.sec===6*3600);
   G3.S.pass.prem=false;const o2=G3.offlineGains(t+12*H);T('…2 h sans pass',o2.sec===2*3600);}
  // saison suivante : avantages coupés
  {const t2=t+29*D;const G4=eng(t2);G4.S=JSON.parse(JSON.stringify(S));T('nouvelle saison : avantages coupés tant que le pass n\'est pas repris',!G4.premOn()&&G4.slotsN()===1);}}

@@ -91,7 +91,7 @@ r=await ev(()=>{const G=window.__G,S=G.S,R=G.R;const o={};
   S.run.max=25;o.noPrestige=G.prestigeGain()===0;S.run.max=30;o.gain=G.prestigeGain();const sh=S.run.sparks;S.run.tb.cad=7;const pp0=S.pp||0,first=!S.prestiges;const g=G.doPrestige();o.ppAfter=S.pp===pp0+1+(first?2:0);o.prest=g===o.gain&&S.run.sparks===g+(S.up.st_bank?50*Math.pow(2.2,S.up.st_bank):0)&&S.run.stage===1&&G.refMult()===1.2&&S.run.tb.cad===0&&S.prestiges===1&&R.E.stage===1;
   S.up.st_cad=3;o.startLvl=G.tbLvl('cad')===3;
   // hors-ligne
-  S.run.srate=10;S.run.krate=0;S.lastSeen=Date.now()-3600e3;const off=G.offlineGains();o.off=off&&off.sparks===Math.floor(10*3600*G.CFG.offline.factor);
+  S.run.brate=10;S.run.res=1e6;S.run.krate=0;S.lastSeen=Date.now()-3600e3;const off=G.offlineGains();o.off=off&&off.sparks===Math.floor(10*3600*G.CFG.offline.factor);
   S.lastSeen=Date.now()-10*3600e3;o.cap=G.offlineGains().sec===2*3600;S.up.off=2;o.cap2=G.offlineGains().sec===4*3600;S.up.off=0;
   S.run.stage=3;S.run.krate=0.1;S.up.au_exped=1;S.lastSeen=Date.now()-2*3600e3;const e=G.offlineGains();o.exped=e.stages>0&&e.stages<=6;S.up.au_exped=0;
   S.lastSeen=Date.now()-10e3;o.short=G.offlineGains()===null;
@@ -158,7 +158,7 @@ await p.locator('#prest').click();T('modale réfraction',await ev(()=>document.g
 await p.locator('#doPrest').click();await p.waitForTimeout(100);T('prestige effectué',await ev(()=>window.__G.S.prestiges>=2&&window.__G.S.run.stage===1));
 await ev(()=>{if(!document.getElementById('veil').hidden)document.querySelector('#modal [data-close]')?.click();});
 // modale hors-ligne
-await ev(()=>{const G=window.__G;G.S.run.srate=5;G.S.lastSeen=Date.now()-3600e3;G.offlineModal(G.offlineGains());});T('modale absence',await ev(()=>document.getElementById('modal').textContent.includes('absence')));
+await ev(()=>{const G=window.__G;G.S.run.brate=5;G.S.run.res=1e6;G.S.lastSeen=Date.now()-3600e3;G.offlineModal(G.offlineGains());});T('modale absence',await ev(()=>document.getElementById('modal').textContent.includes('absence')));
 await p.locator('#offOk').click();
 // cibles tactiles et textes
 const small=await ev(()=>{const bad=[];document.querySelectorAll('#game button,.nav button').forEach(b=>{const r=b.getBoundingClientRect();if(r.width&&r.height&&(r.width<44||r.height<44))bad.push(b.className+'#'+b.id+' '+Math.round(r.width)+'x'+Math.round(r.height));});return bad;});T('cibles ≥ 44 px : '+small.join(','),small.length===0);

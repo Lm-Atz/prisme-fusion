@@ -5,7 +5,7 @@ const H=36e5,T0=Date.UTC(2026,10,18,12); // un mercredi (pas de Titan, pas d'év
 const G=pfMakeEngine(src,T0);const C=G.CFG;
 // 1. courbe : identique jusqu'à 100, adoucie ensuite, jamais infinie avant ~9 000 étapes
 const old=n=>400*Math.pow(1.6,n-1)*(n%10===0?3:n%5===0?2:1)*(n<5?[0.06,0.25,0.5,0.8][n-1]:1);
-T('PV identiques jusqu\'à l\'étape 100',[1,7,30,55,99,100].every(n=>Math.abs(C.enemy.hp(n)/old(n)-1)<1e-9));
+T('PV identiques jusqu\'à l\'étape 30, puis ×1,12 de plus par étape jusqu\'à 100 (v16.1)',[1,7,30,55,99,100].every(n=>Math.abs(C.enemy.hp(n)/old(n)/Math.pow(1.12,Math.max(0,n-30))-1)<1e-9));
 T('après 100 : PV ×1,15 par étape (au lieu de ×1,6)',Math.abs(C.enemy.hp(152)/C.enemy.hp(151)-Math.pow(1.6,0.3))<1e-9);
 let fin=true,inc=true,prev=0;for(let n=1;n<=9000;n++){const h=C.enemy.hp(n)/(n%10===0?3:n%5===0?2:1);if(!isFinite(h)||!isFinite(C.sparks.kill(n))||!isFinite(C.prestige.shards(n)))fin=false;if(n>5&&h<=prev)inc=false;prev=h;}
 T('PV, étincelles et Réfraction finis jusqu\'à l\'étape 9 000',fin);T('PV toujours croissants',inc);
@@ -29,8 +29,8 @@ r=pfApply(src,r.state,{action:'road'},T0);T('route : 2e palier (50) = 40 gemmes'
 r=pfApply(src,r.state,{action:'road'},T0);T('route : pas de 3e palier à l\'étape 60',!r.result.ok&&r.result.err==='road'&&r.state.road===2);
 {const g=pfMakeEngine(src,T0);g.S=r.state;T('route : dégâts ×1,05 par palier',Math.abs(g.roadMult()-1.1025)<1e-9);g.S.road=40;T('gemmes de route plafonnées à 150',C.road.g(41)===150);}
 // 5. un joueur fort n'est pas pris pour un tricheur (le contrôle d'avancée tient compte de la Lumière)
-S=st(T0,{bestStage:399,lum:4558,road:15,lastSeen:T0,wp:{0:89,1:89,2:89,3:88,4:88,5:88,6:88,7:88}});S.run.stage=S.run.max=365;S.run.tb={cad:30,birth:5,auto:30,power:40,spark:30};Object.assign(S.up,{aura:24,rang:31,cadence:42,board:2,st_birth:18,st_power:51,st_spark:40}); /* profil réel du joueur actif simulé à J200 (sim7) */
-r=pfApply(src,S,{action:'sync',sim:{run:{stage:368,sparks:S.run.sparks,tb:S.run.tb}}},T0+120e3);T('joueur actif à J200 (étape 365) : 3 étapes en 2 min acceptées (pas pris pour un tricheur)',r.state.run.stage===368&&!r.anomalies.length,r.anomalies);
+S=st(T0,{bestStage:399,lum:4558,road:15,lastSeen:T0,wp:{0:89,1:89,2:89,3:88,4:88,5:88,6:88,7:88}});S.run.stage=S.run.max=309; /* v16.1 : 365 avant le ralentissement, mêmes PV */S.run.tb={cad:30,birth:5,auto:30,power:40,spark:30};Object.assign(S.up,{aura:24,rang:31,cadence:42,board:2,st_birth:18,st_power:51,st_spark:40}); /* profil réel du joueur actif simulé à J200 (sim7) */
+r=pfApply(src,S,{action:'sync',sim:{run:{stage:312,sparks:S.run.sparks,tb:S.run.tb}}},T0+120e3);T('joueur actif à J200 (étape 309) : 3 étapes en 2 min acceptées (pas pris pour un tricheur)',r.state.run.stage===312&&!r.anomalies.length,r.anomalies);
 {const S2=st(T0,{lastSeen:T0});S2.run.stage=S2.run.max=5;const r2=pfApply(src,S2,{action:'sync',sim:{run:{stage:200,sparks:0}}},T0+120e3);T('tricheur (étape 5 → 200 en 2 min) : refusé',r2.anomalies.includes('stage')&&r2.state.run.stage<60,r2.state.run.stage);}
 // 7. v14.1 : boss presque battu (+10 s), Lumière pleine
 {const g=pfMakeEngine(src,T0);g.S=st(T0,{gems:25});g.S.run.stage=g.S.run.max=10;g.newRun();g.R.mode='boss';g.R.E=g.enemyFor(10);g.R.bossT=0.01;g.R.E.hp=g.R.E.max*0.2;let near=null;g.hooks.bossNear=on=>{near=on;};

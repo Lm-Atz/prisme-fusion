@@ -88,10 +88,13 @@ const ev=(p,f,...a)=>p.evaluate(f,...a);
   // --- pseudo
   r=await ev(A,async()=>{const G=window.__G;document.getElementById('veil').hidden=true;G.setTab('profile');document.getElementById('nameIn').value='Lumen Vif';document.getElementById('nameBtn').click();await new Promise(z=>setTimeout(z,300));return G.S.name;});
   T('pseudo validé et propagé',r==='Lumen Vif'&&DB.players[idA].name==='Lumen Vif'&&DB.players[idA].state.name==='Lumen Vif');
+  // --- v16.1 : la réserve d'absence du téléphone et celle du serveur restent d'accord
+  r=await ev(A,async()=>{const G=window.__G;await G.actAsync('sync');const r0=G.S.run.res;for(let i=0;i<6;i++){G.R.cells[0]={l:3};G.R.cells[1]={l:3};G.runMove(0,1);}const grown=G.S.run.res>r0;await G.actAsync('sync');return {grown,res:G.S.run.res};});
+  T('réserve : remplie en jouant, téléphone et serveur d\'accord',r.grown&&Math.abs(DB.players[idA].state.run.res-r.res)<=0.05*r.res+5);
   // --- hors-ligne : calculé par le serveur au réveil
-  DB.players[idA].state.lastSeen=now()-3*3600e3;DB.players[idA].state.run.srate=2;
+  DB.players[idA].state.lastSeen=now()-3*3600e3;DB.players[idA].state.run.brate=2;DB.players[idA].state.run.res=1e5;
   r=await ev(A,async()=>{const G=window.__G;const s0=G.S.run.sparks;const d=await G.actAsync('hello');return {off:d&&d.result&&d.result.offline&&d.result.offline.sparks,gain:G.S.run.sparks-s0,modal:!document.getElementById('veil').hidden};});
-  T('gains hors-ligne calculés par le serveur (2 h plafond ×0,3)',r.off===Math.floor(2*7200*0.3));T('…crédités',r.gain>=r.off-5);
+  T('gains hors-ligne calculés par le serveur (2 h plafond, 10 % du débit)',r.off===Math.floor(2*7200*0.1));T('…crédités',r.gain>=r.off-5);
   await ev(A,()=>{window.__G.S.run.sparks=5000;document.getElementById('veil').hidden=true;return window.__G.actAsync('sync');});
   // --- appareil B : même identité → état complet du serveur + résultat de ligue
   const secretA=await ev(A,()=>window.__G.DEV.s);

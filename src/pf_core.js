@@ -7,7 +7,7 @@ const PF_TAIL=`
 return {get S(){return S},set S(v){S=v},get R(){return R},set TZOFF(v){TZOFF=v},CFG,UPG,ALLUP,JOKERS,SKINS,OFFERS,ONB,get DAILY(){return DAILY},WEEKLY,LOGIN,
 fresh,migrate,roll,give,adLeft,adUse,chestFill,chestG,restoreAll,memTotal,memLvl,inMem,giftRoll,giftTake,adSparks,packSparks,buyPack,rateMin,loginState,claimLogin,upById,lvlOf,upCost,upTime,upLocked,inBuild,tickBuild,startBuild,rushBuild,rushGems,adBuild,buySlot,buyJSlot,
 jokerById,jokerAvail,buyWeekOffer,weekOffer,jokerNeed,offlineGains,passXP,bonusMul,MEDALS,powerMult,spawnInterval,claimMedal,medalReady,medalsReady,medalLvl,medalBonusOf,weekTheme,seasonLeft,weekendEvent,nextEvent,premOn,slotsN,seasonName,seasonHue,skinInfo,passTierCost,shopGiftG,pickWeekly,unlockJoker,toggleEquip,tbLvl,buyWP,wpCost,wpLvl,resetWP,ppGain,bossExt,lumFull,newRun,runTick,enemyFor,challengeBoss,hooks,lumGain,lumMult,roadN,roadReady,roadMult,claimRoad,ne,worldInfo,refMult,sparkMult,lootMult,prestigeGain,doPrestige,isTitanDay,titanState,titanTickets,titanReady,titanAdTicket,titanGemTicket,
-offlineGains,applyOffline,questView,claim,guildQuests,guildQuestDone,guildClaimable,guildReward,rename,checkName,randomName,purchase,buyGemItem,buySkin,passState,passClaim,passTier,passBuy,passClaimAll,shopGift,spendNow,canPay,PASS,seasonKey,dayKey,weekKey,boosted,setLang,get LANG(){return LANG}};`;
+offlineGains,applyOffline,offShare,questView,claim,guildQuests,guildQuestDone,guildClaimable,guildReward,rename,checkName,randomName,purchase,buyGemItem,buySkin,passState,passClaim,passTier,passBuy,passClaimAll,shopGift,spendNow,canPay,PASS,seasonKey,dayKey,weekKey,boosted,setLang,get LANG(){return LANG}};`;
 
 function pfMakeEngine(src,nowMs){
   const code=src+'\n'+PF_TAIL;
@@ -57,11 +57,14 @@ function pfMergeSim(G,sim,dt,anomalies){
   const capGain=pfMaxSparkPerSec(G)*dt+100;let dTb=Math.max(0,tbCost(newTb)-tbCost(oldTb));
   if(dTb>capGain+S.run.sparks){anomalies.push('tb');newTb=oldTb;dTb=0;}
   S.run.tb=newTb;
-  if(typeof r.sparks==='number'&&isFinite(r.sparks)){const earned=(r.sparks-S.run.sparks)+dTb;if(earned>capGain){anomalies.push('sparks');S.run.sparks=Math.max(0,S.run.sparks+capGain-dTb);}else S.run.sparks=Math.max(0,r.sparks);}
+  let earned0=0;
+  if(typeof r.sparks==='number'&&isFinite(r.sparks)){const earned=(r.sparks-S.run.sparks)+dTb;earned0=Math.min(earned,capGain);if(earned>capGain){anomalies.push('sparks');S.run.sparks=Math.max(0,S.run.sparks+capGain-dTb);}else S.run.sparks=Math.max(0,r.sparks);}
   if(Number.isInteger(r.stage)&&r.stage>=1){const cap=Math.min(S.run.stage+1+Math.floor(dt*2),pfMaxStage(G,S.run.stage,dt));if(r.stage>cap){anomalies.push('stage');S.run.stage=cap;}else S.run.stage=r.stage;}
   S.run.max=Math.max(S.run.max||1,S.run.stage);S.maxStage=Math.max(S.maxStage||1,S.run.stage);S.bestStage=Math.max(S.bestStage||1,S.run.stage);
   S.run.fled=!!r.fled;
   if(Array.isArray(r.cells)&&r.cells.length<=49&&r.cells.every(v=>v==='j'||v===0||(Number.isInteger(v)&&Math.abs(v)<=60)))S.run.cells=r.cells;
+  // v16.1 : réserve d'absence tenue par le téléphone, bornée comme les étincelles ; un ancien client ne l'envoie pas : le serveur la remplit lui-même
+  const res0=pfNum(S.run.res),share=G.offShare();S.run.res=typeof r.res==='number'&&isFinite(r.res)?Math.max(0,Math.min(r.res,res0+capGain*share)):res0+Math.max(0,earned0)*share;
   const cap=pfMaxSparkPerSec(G);S.run.brate=Math.min(pfNum(r.brate),cap);S.run.srate=Math.min(pfNum(r.srate),cap*2);S.run.krate=Math.min(pfNum(r.krate),1);
   const up=(o,k,v,hi)=>{if(Number.isInteger(v)&&v>=(o[k]|0)){if(v>hi){anomalies.push(k);o[k]=Math.floor(hi);}else o[k]=v;}};
   const st=sim.st||{},d=sim.day||{},w=sim.week||{};
