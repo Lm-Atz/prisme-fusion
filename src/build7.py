@@ -21,8 +21,10 @@ assert 'googleapis' not in head
 css=head+'\n'+_fonts+'\n'+extra_css+L(110,237)+'\n'+L(286,310)+'\n'+L(318,318)+'\n'+rd('v7_css.css')+'</style>\n\n'
 sprite=L(321,359)
 body=rd('v7_body.html')
-ui=rd('v7_ui.js').replace('//__FOE__',foe).replace('//__ME__',me)
-js='<script>\n(()=>{\n"use strict";\n'+rd('v7_i18n.js')+'\n'+rd('v7_i18n_en.js')+rd('v7_i18n_es.js')+rd('v7_i18n_de.js')+rd('v7_i18n_pt.js')+rd('v7_i18n_it.js')+'\n'+rd(sp+'r_util.js')+'\n'+rd('v7_engine.js')+'\n'+rd('v7_net.js')+'\n'+rd(sp+'r_audio.js')+'\n'+rd(sp+'r_gems.js')+'\n'+ui+'</script>\n'
+ui=rd('v7_ui.js').replace('//__FOE__',foe).replace('//__ME__',me).replace('//__3D__',rd(sp+'r_3d.js'))
+gfx=rd(sp+'gfx3d.min.js') # v16 : rendu 3D compilé (gfx3d/build.sh)
+assert '</script' not in gfx
+js='<script>'+gfx+'</script>\n<script>\n(()=>{\n"use strict";\n'+rd('v7_i18n.js')+'\n'+rd('v7_i18n_en.js')+rd('v7_i18n_es.js')+rd('v7_i18n_de.js')+rd('v7_i18n_pt.js')+rd('v7_i18n_it.js')+'\n'+rd(sp+'r_util.js')+'\n'+rd('v7_engine.js')+'\n'+rd('v7_net.js')+'\n'+rd(sp+'r_audio.js')+'\n'+rd(sp+'r_gems.js')+'\n'+ui+'</script>\n'
 out=css+sprite+'\n\n'+body+'\n'+js
 open('prisme.html','w',encoding='utf8').write(out)
 CSP='<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:; media-src \'self\' data: blob:; connect-src \'self\' https://atmrbzkcneotleuoapdp.supabase.co; object-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'">' # v14.2 : politique de sécurité du contenu (le jeu ne parle qu\'à son serveur)

@@ -1,0 +1,1 @@
+{"name":"prisme-fusion-gfx3d","private":true,"description":"Rendu 3D de Prisme Fusion (compilé dans parts/gfx3d.min.js)","scripts":{"build":"sh build.sh"},"dependencies":{"three":"0.187.0"},"devDependencies":{"esbuild":"^0.27.0"}}

@@ -40,6 +40,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk prisme-fusion-test.apk
-          gh release delete apk-test --yes --cleanup-tag -R ${{ github.repository }} || true
-          gh release create apk-test prisme-fusion-test.apk --prerelease --target ${{ github.sha }} --title "APK de test (${{ github.ref_name }})" --notes "APK de test construit depuis ${{ github.ref_name }} (${{ github.sha }}). Non publié sur le store." -R ${{ github.repository }}
+          # v16 : la branche 3D a sa propre pre-release, l'APK de test 2D (apk-test) reste disponible
+          TAG=apk-test; FILE=prisme-fusion-test.apk
+          if [ "${{ github.ref_name }}" = "jeu-3d" ]; then TAG=apk-3d; FILE=prisme-fusion-3d.apk; fi
+          cp android/app/build/outputs/apk/release/app-release.apk $FILE
+          gh release delete $TAG --yes --cleanup-tag -R ${{ github.repository }} || true
+          gh release create $TAG $FILE --prerelease --target ${{ github.sha }} --title "APK de test (${{ github.ref_name }})" --notes "APK de test construit depuis ${{ github.ref_name }} (${{ github.sha }}). Non publié sur le store." -R ${{ github.repository }}

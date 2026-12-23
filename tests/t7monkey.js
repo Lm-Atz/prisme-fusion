@@ -34,7 +34,8 @@ async function mock(ctx){await ctx.route('https://atmrbzkcneotleuoapdp.supabase.
 const ev=(p,f,...a)=>p.evaluate(f,...a);
 const SEED=+(process.argv[2]||1);let rs=SEED;const rnd=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;};
 (async()=>{const b=await chromium.launch();const errs=[];
-  const cA=await b.newContext({viewport:{width:390,height:844},locale:'fr-FR'});await mock(cA);const A=await cA.newPage();A.on('pageerror',e=>errs.push(e.message));
+  const cA=await b.newContext({viewport:{width:390,height:844},locale:'fr-FR'});await mock(cA);if(process.env.PF3D)await cA.addInitScript(()=>{localStorage.setItem('pf-3d','1');for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{};}); // v16 : PF3D=1 joue avec l'affichage 3D (dessins sautés)
+  const A=await cA.newPage();A.on('pageerror',e=>errs.push(e.message));
   await A.addInitScript(()=>{window.__toasts=[];new MutationObserver(()=>{}).observe(document,{childList:true});document.addEventListener('DOMContentLoaded',()=>{const t=document.getElementById('toast');new MutationObserver(()=>{if(!t.hidden)window.__toasts.push({t:Date.now(),m:t.textContent});}).observe(t,{attributes:true,childList:true,characterData:true,subtree:true});});});
   await A.goto('http://localhost:8767/');await A.waitForTimeout(1500);
   const id=await ev(A,()=>window.__G.DEV.id);
@@ -51,7 +52,7 @@ const SEED=+(process.argv[2]||1);let rs=SEED;const rnd=()=>{rs=(rs*16807)%214748
       else pool=[...document.querySelectorAll('#panel:not([hidden]) button,#panel:not([hidden]) [data-claim],#game button')].filter(vis).filter(e=>!SKIP.includes(e.id)&&!e.hasAttribute('data-doreset')&&!/data-gkick/.test(e.outerHTML));
       if(!pool.length)return null;const e=pool[Math.floor(r2*pool.length)];const label=(e.id||Object.keys(e.dataset).join(',')||e.className).slice(0,40)+':'+(e.innerText||'').replace(/\s+/g,' ').slice(0,30);e.click();return label;},[rnd(),rnd(),SKIP]);
     if(pick){steps++;actions[pick.split(':')[0]]=(actions[pick.split(':')[0]]|0)+1;}
-    if(rnd()<0.35){const onHome=await ev(A,()=>window.__G.tab==='home'&&document.getElementById('veil').hidden);if(onHome){const bb=await A.locator('#board').boundingBox();if(bb){const N=4,c=bb.width/N,cx=i=>bb.x+c*(i%N)+c/2,cy=i=>bb.y+c*Math.floor(i/N)+c/2;const a1=Math.floor(rnd()*16),a2=Math.floor(rnd()*16);await A.mouse.move(cx(a1),cy(a1));await A.mouse.down();await A.mouse.move(cx(a2),cy(a2),{steps:4});await A.mouse.up();}}}
+    if(rnd()<0.35){const onHome=await ev(A,()=>window.__G.tab==='home'&&document.getElementById('veil').hidden);if(onHome){const bb=await A.locator('#board').boundingBox();if(bb){const N=4,c=bb.width/N,cx=i=>bb.x+c*(i%N)+c/2,cy=i=>bb.y+c*Math.floor(i/N)+c/2;const a1=Math.floor(rnd()*16),a2=Math.floor(rnd()*16);const pt=i=>ev(A,([i,x,y])=>{const G=window.__G;if(!G.G3)return [x,y];const p=G.G3.toScreen(i%G.R.N+.5,Math.floor(i/G.R.N)+.5);return [p.x,p.y];},[i,cx(i),cy(i)]);await A.mouse.move(...await pt(a1));await A.mouse.down();await A.mouse.move(...await pt(a2),{steps:4});await A.mouse.up();}}}
     await A.waitForTimeout(60);
     if(it%40===39){ // synchronisation + comparaison téléphone / serveur
       const cmp=await ev(A,async()=>{const G=window.__G;if(G.R)G.R.paused=true; /* jeu en pause pendant la comparaison : sinon les étincelles gagnées entre la réponse et la lecture comptent comme un écart */const before=JSON.parse(JSON.stringify({gems:G.S.gems,up:G.S.up,jk:G.S.jk,skins:G.S.skins,pass:G.S.pass,slots:G.S.slots,jslots:G.S.jslots,wp:G.S.wp,equip:G.S.equip,settings:G.S.settings,starter:G.S.starter,firstX2:G.S.firstX2}));
