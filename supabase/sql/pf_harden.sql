@@ -26,3 +26,4 @@ alter table public.pf_rules enable row level security; -- aucune policy : réser
 revoke all on table public.pf_rules from anon, authenticated;
 insert into public.pf_rules(hash, note) values ('a7349e3a0a7547762b92e4adc4ff45e3c8e6f790d83952a8e081227f9a73f4e7', 'v14.1') on conflict do nothing;
 insert into public.pf_rules(hash, note) values ('4f5be9b38f1f927843105b0eb90b506f67cba5e01efd2fa8d38d01b3767d433a', 'v14.2') on conflict do nothing;
+insert into public.pf_rules(hash, note) values ('984291135ce5be3ec860850f3a360f8eb85d191e6e6cc2ef705c62d3096e4751', 'v16.1') on conflict do nothing;
