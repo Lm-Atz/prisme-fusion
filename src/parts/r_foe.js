@@ -13,14 +13,24 @@ function bodyShape(c,th,r,t,type){
 }
 /* Dessine un ennemi à la position courante du contexte. st : {hit, rage, blink, shieldL} */
 function drawFoe(c,th,type,h,r,t,st){
+  c.save();
   const g=c.createLinearGradient(-r,-r,r,r);g.addColorStop(0,`hsl(${h} 80% ${st.hit>0.4?82:64}%)`);g.addColorStop(0.55,`hsl(${h} 70% 38%)`);g.addColorStop(1,`hsl(${h} 70% 16%)`);
   c.fillStyle=g;c.lineJoin='round';c.lineWidth=Math.max(1.2,r*0.035);c.strokeStyle=st.hit>0.4?'#fff':st.rage===2?'#ff5a6e':`hsl(${h} 95% 82%)`;
-  bodyShape(c,th,r,t,type);
+  /* v17.1 : gardiens, boss et Titan ont un buste, des épaules et deux mains (mêmes seigneurs qu'en 3D) */
+  const lord=type!=='mob',w=st.windup||0,weak=lord&&st.hp<.3;
+  if(lord){c.save();if(weak)c.rotate(.07*Math.sin(t*2));const W=r*[.8,1.12,.76,.74,.74][th],sh=(a)=>{c.beginPath();a.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();c.stroke();};
+    const f0=c.fillStyle,dk=`hsl(${h} 55% ${st.hit>.4?50:22}%)`;c.fillStyle=dk;sh([[-W,-r*.1],[W,-r*.1],[W*(th===1?.55:.12),r*1.35],[-W*(th===1?.55:.12),r*1.35]]);
+    c.fillStyle=f0;for(const s of [-1,1]){if(th===3)for(let k=0;k<3;k++){const a=.5+k*.42+(weak?.4:0)-w*.3;c.save();c.translate(s*W*.8,-r*.1);c.rotate(s*a);sh([[-r*.1,0],[0,-r*(1.6-k*.2)],[r*.1,0]]);c.restore();}
+      sh([[s*W*.55,-r*.15],[s*W*1.1,-r*.55],[s*W*1.5,-r*.02],[s*W*.95,r*.22]]);
+      const hx=s*r*(1.45-w*.4),hy=r*(.55+(weak?.35:0)-w*1.7)+Math.sin(t*1.9+s)*r*.05;c.save();c.translate(hx,hy);c.rotate(w>0?0:s*2.6);c.fillStyle=dk;sh([[-r*.22,0],[0,-r*.24],[r*.22,0],[0,r*.26]]);c.fillStyle=f0;for(const k of [-1,0,1])sh([[k*r*.14-r*.06,-r*.16],[k*r*.18,-r*.42],[k*r*.14+r*.06,-r*.16]]);c.restore();}
+    c.restore();c.save();c.translate(0,-r*.72);c.fillStyle=f0;bodyShape(c,th,r*.6,t,type);c.restore();c.translate(0,r*.3);}
+  else bodyShape(c,th,r,t,type);
 
   /* v17 : plus d'œil, un cœur de lumière qui bat et rougit avant une attaque */
   const k=1+0.08*Math.sin(t*3)+(st.rage?0.25:0),hh=st.rage?352:h+20,hr=r*0.75*k,gl=c.createRadialGradient(0,0,0,0,0,hr);gl.addColorStop(0,`hsla(${hh},100%,80%,.95)`);gl.addColorStop(0.35,`hsla(${hh},100%,66%,.5)`);gl.addColorStop(1,`hsla(${hh},100%,60%,0)`);
   c.fillStyle=gl;c.beginPath();c.arc(0,0,hr,0,7);c.fill();
   c.fillStyle='#fff3e0';c.beginPath();c.moveTo(0,-r*0.26*k);c.lineTo(r*0.14*k,0);c.lineTo(0,r*0.26*k);c.lineTo(-r*0.14*k,0);c.closePath();c.fill();
+  c.restore();
   if(st.shieldL){c.save();c.rotate(t*0.6);const hx=vtx(r*1.55,6,0);c.strokeStyle='rgba(127,226,255,.9)';c.lineWidth=3;c.beginPath();hx.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.stroke();c.fillStyle='rgba(127,226,255,.10)';c.fill();c.restore();}
 }
 function drawEnemy(dt,t){

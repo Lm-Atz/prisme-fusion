@@ -1,5 +1,5 @@
 // v16 : affichage 3D dans le vrai jeu (saisie, pièces, combat, mondes, réglage, repli en 2D, fuites). Horloge pas à pas, jamais le vrai serveur.
-// node t3d.js [saisie|combat|repli|duree]  (sans argument : tout)
+// node t3d.js [saisie|combat|mechant|repli|duree]  (sans argument : tout)
 const {chromium}=require('playwright');
 let ok=0,ko=0;const T=(n,c,x)=>{if(c)ok++;else{ko++;console.log('KO',n,x===undefined?'':JSON.stringify(x).slice(0,300));}};
 const JOUR=process.env.JOUR==='1'; // décor de jour en réserve (r_3d.js, DAY_ON) : JOUR=1 node t3d.js combat
@@ -60,6 +60,32 @@ async combat(b){const p=await open(b,{width:390,height:844});
   await p.ev(()=>{const G=__G;G.S.up.board=1;G.growBoard&&G.growBoard();if(G.R.N===4){G.S.up.board=0;G.S.build=[];G.S.run.sparks=1e9;G.startBuild('board',0);G.S.build.forEach(b=>b.until=0);G.tickBuild(1);}});await p.run(.6);r=await p.ev(()=>({N:__G.R.N,g:__G.G3.dbg.N,n:__G.G3.dbg.vis,c:__G.R.cells.filter(Boolean).length}));T('plateau agrandi en direct',r.N===5&&r.g===5&&r.n===r.c&&r.c>=5,r);
   r=await p.ev(()=>{const G=__G;if(!G.startTitan)return null;const o=G.CFG.titan.days;G.CFG.titan.days=[0,1,2,3,4,5,6];const k=G.startTitan();G.CFG.titan.days=o;return k;});await p.run(1);if(r!==null){r=await p.ev(()=>[__G.R.mode,__G.G3.dbg.foe.key]);T('Titan affiché',r[0]==='titan'&&/titan/.test(r[1]),r);T('Titan : toujours de nuit',!(await dec()).css&&!/jour/.test((await dec()).w));T('Titan : le temps avance et le score s\'affiche',await p.ev(()=>__G.R.titanT<__G.CFG.titan.time-.5&&/·/.test(document.getElementById('tmr').textContent)));await p.ev(()=>{__G.R.titanT=.05;});await p.run(1);T('fin du Titan : retour au combat',await p.ev(()=>__G.R.mode==='farm'&&!/titan/.test(__G.G3.dbg.foe.key)));}else T('Titan testable',false);
   await p.ev(()=>{__set(0,60,{0:6,1:7});__G.S.up.board=0;});await p.run(.4);r=await p.ev(()=>{const g=__G.doPrestige&&__G.doPrestige();return {g,st:__G.S.run.stage};});await p.run(1.2);const s=await p.ev(()=>({st:__G.S.run.stage,ok:__G.R.cells.every((x,i)=>!!x===!!__G.G3.dbg.slots[i]),w:__G.G3.dbg.world}));T('Réfraction : retour à l\'étape 1, plateau neuf',s.st<=5&&s.ok&&s.w===(JOUR?'jour|188':'0|188'),[r,s]);
+  await p.context().close();},
+/* v17.1 : caractère des ennemis (gestes, blessure, couronne, sorties), sans effet sur les règles */
+async mechant(b){const p=await open(b,{width:390,height:844}),d=()=>p.ev(()=>{const g=__G.G3.dbg;return {...g.foe,leaving:g.leaving,geo:g.geo,type:__G.R.E.type};});
+  const until=async(f,n=120,s=.1)=>{for(let i=0;i<n;i++){const x=await d();if(f(x))return x;await p.run(s);}return null;};
+  await p.ev(()=>{__set(0,3,{0:1});});await p.run(1);let f=await d();T('créature : pas de mains ni de couronne',f.hands.length===0&&f.crown===null,f);
+  for(const [st,w] of [[5,0],[15,1],[25,2],[35,3],[45,4]]){await p.ev(s=>__set(0,s,{}),st);await p.run(1);f=await d();T('gardien du monde '+(w+1)+' : deux mains, sans couronne',f.key.startsWith(w+'mini')&&f.hands.length===2&&f.crown===null,f);}
+  const rest=[];
+  for(const [st,w,k] of [[10,0,'strike'],[20,1,'strike'],[30,2,'strike'],[40,3,'heal'],[50,4,'strike']]){const L='boss du monde '+(w+1)+' : ';
+    await p.ev(()=>{__set(0,3,{});});await p.run(.5);await p.ev(s=>{__set(0,s,{0:2,1:3,5:4});__G.R.E.atkT=99;},st);await p.run(.2);f=await d();T(L+'entrée',f.act==='enter'&&f.hands.length===2,f);
+    await p.run(2);f=await d();T(L+'couronne droite à pleine vie',f.act!=='enter'&&Math.abs(f.crown)<.02,f);await p.run(.6);rest.push(JSON.stringify((await d()).hands[1].map(x=>Math.round(x*2))));
+    T(L+'provocation',!!await until(x=>x.act==='taunt'));await until(x=>!x.act);
+    await p.ev(()=>{__G.R.E.atkT=3;});await p.run(2.7);f=await d();T(L+'élan, mains levées',f.hands[0][1]>.9&&f.hands[1][1]>.9,f);
+    T(L+'attaque ('+k+')',!!await until(x=>x.act===k,20,.05));T(L+'rit après son attaque',!!await until(x=>x.act==='laugh',40,.05));
+    await p.ev(()=>{const E=__G.R.E;E.phase=2;E.atkT=99;E.hp=E.max*.4;});await p.run(1);f=await d();T(L+'couronne de travers à 40 %',f.crown<-.05,f);
+    await p.ev(()=>{const E=__G.R.E;E.hp=E.max*.15;});await p.run(1.5);f=await d();T(L+'couronne tombée à 15 %',f.crown==='tombée',f);}
+  T('cinq postures de repos différentes',new Set(rest).size===5,rest);
+  /* défaite : le boss éclate après un temps ; l'ennemi suivant attend puis se bat normalement */
+  await p.ev(()=>{__set(0,10,{0:3});__G.R.E.hp=.5;__G.R.E.max=1e4;});f=await until(x=>x.leaving==='éclate',60,.05);T('boss vaincu : il se fissure',!!f&&f.type==='mob'&&f.wait>0,f);await p.run(.9);f=await d();T('boss vaincu : place au suivant',!f.leaving&&f.wait<=0,f);
+  /* fuite du joueur, faute de temps */
+  await p.ev(()=>__set(0,20,{}));await p.run(1.5);await p.ev(()=>{__G.R.bossT=.01;__G.R.extUsed=true;});f=await until(x=>x.leaving==='salue',20,.05);T('temps écoulé : le boss salue et s\'en va',!!f&&f.type!=='boss',f);await p.run(1.4);T('puis la créature arrive',!(await d()).leaving);
+  /* gel : plus de gestes ; Titan : mains, couronne, départ */
+  await p.ev(()=>{__set(0,20,{});__G.R.E.atkT=99;});await p.run(2.5);await until(x=>!x.act);await p.ev(()=>{__G.R.frostUntil=__G.R.t+60;});await p.run(10);T('gelé : il ne provoque plus',(await d()).act==='');
+  await p.ev(()=>__set(0,12,{}));await p.run(.5);await p.ev(()=>{const G=__G,o=G.CFG.titan.days;G.CFG.titan.days=[0,1,2,3,4,5,6];G.startTitan();G.CFG.titan.days=o;});await p.run(2);f=await d();T('Titan : mains et couronne',/titan/.test(f.key)&&f.hands.length===2&&f.crown!==null&&f.crown!=='tombée',f);
+  await p.ev(()=>{__G.R.titanT=.01;});T('Titan : il salue en partant',!!await until(x=>x.leaving==='salue',20,.05));await p.run(1.5);
+  /* pas de fuite de mémoire au fil des boss */
+  const cyc=async()=>{for(const s of [10,20,30,40,50]){await p.ev(s=>__set(0,s,{}),s);await p.run(.3);}await p.ev(()=>__set(0,3,{}));await p.run(1.2);return (await d()).geo;};await cyc();const g1=await cyc();await cyc();const g2=await cyc();T('20 boss affichés : aucune fuite',g2<=g1,[g1,g2]);
   await p.context().close();},
 async repli(b){let p=await open(b,{width:390,height:844});
   /* réglage du Profil */
