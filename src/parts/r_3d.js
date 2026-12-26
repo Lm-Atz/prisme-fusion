@@ -1,7 +1,10 @@
 /* ================= v16 : affichage 3D (gfx3d/) =================
    Affichage seulement : le moteur, les règles et le serveur sont les mêmes. Les deux canvas 2D restent en place, transparents,
    pour les chiffres et la saisie. Sans accélération graphique (ou si le téléphone peine trop), le jeu garde l'affichage 2D. */
-let G3=null,g3Last=0,g3Lost=0;
+let G3=null,g3Last=0,g3Lost=0,g3Day=false;
+/* v16.2 : le premier monde (étapes 1 à 10) se joue en plein jour, comme dans la pub ; le Titan et les autres mondes gardent la nuit */
+const dayWorld=E=>E.type!=='titan'&&worldOf(E.stage)===1;
+function g3SetDay(on){if(on!==g3Day){g3Day=on;document.body.classList.toggle('jour',on);}}
 const g3Pref=()=>{try{return localStorage.getItem('pf-3d');}catch(e){return null;}}; // '0' = coupée dans les réglages, '1' = forcée (tests), absent = automatique
 function g3SetPref(on){try{if(on)localStorage.removeItem('pf-3d');else localStorage.setItem('pf-3d','0');}catch(e){}}
 function g3Start(){
@@ -10,7 +13,7 @@ function g3Start(){
   try{G3=PF3D.create(c,{force:g3Pref()==='1',onLost:()=>{g3Stop();if(++g3Lost<=3)setTimeout(g3Start,1200);},onSlow:()=>{g3Stop();toast(t('g3_slow'));}});}catch(e){G3=null;}
   document.body.classList.toggle('g3',!!G3);resize();return !!G3;
 }
-function g3Stop(){const g=G3;G3=null;document.body.classList.remove('g3');if(g)try{g.dispose();}catch(e){}resize();}
+function g3Stop(){const g=G3;G3=null;g3SetDay(false);document.body.classList.remove('g3');if(g)try{g.dispose();}catch(e){}resize();}
 /* zones de l'écran où la scène doit placer le plateau et l'ennemi (le canvas 3D couvre toute la page) */
 function g3Layout(){const b=$('bw').getBoundingClientRect(),a=bcv.getBoundingClientRect();if(b.height<40||a.height<20)return;
   G3.layout({w:innerWidth,h:innerHeight,dpr:window.devicePixelRatio||1,board:{l:b.left-10,r:b.right+10,t:b.top+2,b:b.bottom-2},foe:{x:a.left+a.width/2,y:a.top+a.height*.56,r:a.height*.28}});}
@@ -24,7 +27,8 @@ function drawScene3D(dt,now){
   const aura=new Set();for(let i=0;i<R.cells.length;i++){const C=R.cells[i];if(C&&C.l&&weaponOf(C.l).id==='dia')for(const j of nb(i))if(R.cells[j]&&R.cells[j].l)aura.add(j);}
   if(drag&&!R.cells[drag.from])drag=null; // la gemme tenue a disparu (attaque du boss)
   let snap=null,over=-1;if(drag){snap=snapTarget(drag.from,drag.x,drag.y);over=cellIdx(drag.x,drag.y);}
-  G3.frame({cells:R.cells,N:R.N,jokerCap:jokerCap(),aura,E,foeHue:enemyHue(),world:{k:E.th,h:enemyHue()},drag:drag?{from:drag.from,x:drag.cx,y:drag.cy,snap,over}:null,
+  g3SetDay(dayWorld(E));
+  G3.frame({cells:R.cells,N:R.N,jokerCap:jokerCap(),aura,E,foeHue:enemyHue(),world:{k:E.th,h:enemyHue(),day:g3Day},drag:drag?{from:drag.from,x:drag.cx,y:drag.cy,snap,over}:null,
     shots:fx.shots,beams:fx.beams,hit:bfx.hitT,phase:bfx.phaseT,popT:bfx.popT,windup,frost,burn:!!(R.burn&&R.burn.until>R.t),shield:!!E.shieldL&&R.t>=R.breakUntil,trauma:fx.trauma,glow:fx.glow,motion:motionOK()},dt,raw);
   fx.shots=fx.shots.filter(s=>{s.t+=dt;if(s.t>=0.22){shotLanded(s);return false;}return true;});
   /* par-dessus : chiffres du plateau et guide du tutoriel */

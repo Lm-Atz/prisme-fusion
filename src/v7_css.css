@@ -440,3 +440,7 @@ body.g3 #gl3{display:block}
 body.g3 .boardwrap{background:none}body.g3 #board{border-radius:0}
 body.g3 .stg b,body.g3 .stg small,body.g3 .sparks{text-shadow:0 1px 0 rgba(10,8,38,.9),0 0 6px rgba(10,8,38,.85)}
 body.g3 .stg small,body.g3 .sparks small{color:var(--light)}
+/* v16.2 : décor de jour (monde 1) : textes clairs cernés d'encre, lisibles sur le ciel et la pierre lilas */
+body.jour .stg b,body.jour .stg small,body.jour .stg .goal span,body.jour .stg .tmr,body.jour .sparks b,body.jour .sparks small{color:#fff;-webkit-text-stroke:3.5px #1b1550;paint-order:stroke fill;text-shadow:0 1px 0 #1b1550}
+body.jour .stg .tmr,body.jour .sparks b{color:var(--beam)}body.jour .stg .tmr.late{color:#ff9aa8}
+body.jour .stg .me{color:#1b1550;opacity:.8}body.jour .stg .goal .gbar{background:rgba(27,21,80,.6)}
