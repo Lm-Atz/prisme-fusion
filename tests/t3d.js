@@ -2,14 +2,15 @@
 // node t3d.js [saisie|combat|repli|duree]  (sans argument : tout)
 const {chromium}=require('playwright');
 let ok=0,ko=0;const T=(n,c,x)=>{if(c)ok++;else{ko++;console.log('KO',n,x===undefined?'':JSON.stringify(x).slice(0,300));}};
+const JOUR=process.env.JOUR==='1'; // décor de jour en réserve (r_3d.js, DAY_ON) : JOUR=1 node t3d.js combat
 const errs=[];const ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 async function open(b,vp,pref='1',{manual=true}={}){
   const c=await b.newContext({viewport:vp,hasTouch:true,isMobile:true,locale:'fr-FR'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|ERR_BLOCKED/.test(m.text()))errs.push('console '+m.text().slice(0,200));});
   await p.route(/supabase\.co/,r=>r.abort());
-  await p.addInitScript(([v,man])=>{if(v!=null&&!localStorage.t3d){localStorage.t3d=1;localStorage.setItem('pf-3d',v);}if(!man)return;
+  await p.addInitScript(([v,man,jour])=>{if(jour)localStorage.setItem('pf-jour','1');if(v!=null&&!localStorage.t3d){localStorage.t3d=1;localStorage.setItem('pf-3d',v);}if(!man)return;
     const q=[];let now=performance.now();window.requestAnimationFrame=f=>{q.push(f);return q.length;};performance.now=()=>now;/* les dessins eux-mêmes sont sautés (rendu logiciel trop lent ici) : on teste la scène et la saisie, l'image se juge sur captures */
     for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{};
-    window.__run=(s,dt=1/30)=>{for(let t=0;t<s;t+=dt){now+=dt*1000;for(const f of q.splice(0))f(now);}};},[pref,manual]);
+    window.__run=(s,dt=1/30)=>{for(let t=0;t<s;t+=dt){now+=dt*1000;for(const f of q.splice(0))f(now);}};},[pref,manual,JOUR]);
   await p.goto('file:///home/claude/fusion/wrapped.html');await p.waitForTimeout(700);
   p.ev=(f,a)=>p.evaluate(f,a);p.run=(s,dt)=>p.evaluate(([s,dt])=>__run(s,dt),[s,dt]);
   if(manual){await p.run(.2);await p.ev(()=>{const G=__G,S=G.S;S.st.tuto=9;G.tutoStep=0;document.getElementById('hint').hidden=true;S.bestStage=S.maxStage=200;S.run.sparks=0;S.medals={};
@@ -51,14 +52,14 @@ async combat(b){const p=await open(b,{width:390,height:844});
   await p.ev(()=>{__set(0,10,{0:3});__G.R.E.hp=.5;__G.R.E.max=1e4;});await p.run(2.5);r=await p.ev(()=>[__G.S.run.stage,__G.G3.dbg.world]);T('boss vaincu : le monde change',r[0]===11&&r[1]==='1|22',r);
   /* décor de jour : monde 1 seulement ; il glisse vers la nuit au monde 2, et le premier monde des cycles suivants reste de nuit */
   const dec=()=>p.ev(()=>{const g=__G.G3.dbg;return {w:g.world,day:g.day,c:g.clouds,sky:g.sky,css:document.body.classList.contains('jour'),fp:getComputedStyle(document.getElementById('stgN')).webkitTextStrokeWidth};});
-  for(const s of [1,5,10]){await p.ev(s=>__set(0,s,{0:1}),s);await p.run(1.8);const d=await dec();T('étape '+s+' : plein jour',d.w==='jour|188'&&d.day===1&&d.c&&d.sky==='#3fa9f5'&&d.css&&d.fp!=='0px',d);}
-  await p.ev(()=>__set(0,11,{0:1}));await p.run(.6);{const d=await dec();T('jour vers nuit : transition progressive',d.day>0&&d.day<1&&!d.css,d);}
+  for(const s of [1,5,10]){await p.ev(s=>__set(0,s,{0:1}),s);await p.run(1.8);const d=await dec();if(!JOUR)T('étape '+s+' : nuit dès le début',d.w==='0|188'&&d.day===0&&!d.c&&!d.css&&d.fp==='0px',d);else T('étape '+s+' : plein jour',d.w==='jour|188'&&d.day===1&&d.c&&d.sky==='#3fa9f5'&&d.css&&d.fp!=='0px',d);}
+  await p.ev(()=>__set(0,11,{0:1}));await p.run(.6);if(JOUR){const d=await dec();T('jour vers nuit : transition progressive',d.day>0&&d.day<1&&!d.css,d);}
   for(const s of [11,21,31,41,51,101]){await p.ev(s=>__set(0,s,{0:1}),s);await p.run(1.8);const d=await dec();T('étape '+s+' : nuit',d.day===0&&!d.c&&d.sky!=='#3fa9f5'&&!d.css&&d.fp==='0px',d);}
   /* jokers, Titan, agrandissement, Réfraction */
   await p.ev(()=>{__set(0,12,{0:1,1:1,2:2,3:2,4:3});});await p.run(.5);
   await p.ev(()=>{const G=__G;G.S.up.board=1;G.growBoard&&G.growBoard();if(G.R.N===4){G.S.up.board=0;G.S.build=[];G.S.run.sparks=1e9;G.startBuild('board',0);G.S.build.forEach(b=>b.until=0);G.tickBuild(1);}});await p.run(.6);r=await p.ev(()=>({N:__G.R.N,g:__G.G3.dbg.N,n:__G.G3.dbg.vis,c:__G.R.cells.filter(Boolean).length}));T('plateau agrandi en direct',r.N===5&&r.g===5&&r.n===r.c&&r.c>=5,r);
   r=await p.ev(()=>{const G=__G;if(!G.startTitan)return null;const o=G.CFG.titan.days;G.CFG.titan.days=[0,1,2,3,4,5,6];const k=G.startTitan();G.CFG.titan.days=o;return k;});await p.run(1);if(r!==null){r=await p.ev(()=>[__G.R.mode,__G.G3.dbg.foe.key]);T('Titan affiché',r[0]==='titan'&&/titan/.test(r[1]),r);T('Titan : toujours de nuit',!(await dec()).css&&!/jour/.test((await dec()).w));T('Titan : le temps avance et le score s\'affiche',await p.ev(()=>__G.R.titanT<__G.CFG.titan.time-.5&&/·/.test(document.getElementById('tmr').textContent)));await p.ev(()=>{__G.R.titanT=.05;});await p.run(1);T('fin du Titan : retour au combat',await p.ev(()=>__G.R.mode==='farm'&&!/titan/.test(__G.G3.dbg.foe.key)));}else T('Titan testable',false);
-  await p.ev(()=>{__set(0,60,{0:6,1:7});__G.S.up.board=0;});await p.run(.4);r=await p.ev(()=>{const g=__G.doPrestige&&__G.doPrestige();return {g,st:__G.S.run.stage};});await p.run(1.2);const s=await p.ev(()=>({st:__G.S.run.stage,ok:__G.R.cells.every((x,i)=>!!x===!!__G.G3.dbg.slots[i]),w:__G.G3.dbg.world}));T('Réfraction : retour à l\'étape 1, plateau neuf',s.st<=5&&s.ok&&s.w==='jour|188',[r,s]);
+  await p.ev(()=>{__set(0,60,{0:6,1:7});__G.S.up.board=0;});await p.run(.4);r=await p.ev(()=>{const g=__G.doPrestige&&__G.doPrestige();return {g,st:__G.S.run.stage};});await p.run(1.2);const s=await p.ev(()=>({st:__G.S.run.stage,ok:__G.R.cells.every((x,i)=>!!x===!!__G.G3.dbg.slots[i]),w:__G.G3.dbg.world}));T('Réfraction : retour à l\'étape 1, plateau neuf',s.st<=5&&s.ok&&s.w===(JOUR?'jour|188':'0|188'),[r,s]);
   await p.context().close();},
 async repli(b){let p=await open(b,{width:390,height:844});
   /* réglage du Profil */

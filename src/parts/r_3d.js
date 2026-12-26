@@ -2,8 +2,10 @@
    Affichage seulement : le moteur, les règles et le serveur sont les mêmes. Les deux canvas 2D restent en place, transparents,
    pour les chiffres et la saisie. Sans accélération graphique (ou si le téléphone peine trop), le jeu garde l'affichage 2D. */
 let G3=null,g3Last=0,g3Lost=0,g3Day=false;
-/* v16.2 : le premier monde (étapes 1 à 10) se joue en plein jour, comme dans la pub ; le Titan et les autres mondes gardent la nuit */
-const dayWorld=E=>E.type!=='titan'&&worldOf(E.stage)===1;
+/* décor de jour de la pub pour le premier monde (étapes 1 à 10) : en réserve depuis la v16.3, la nuit est revenue dès le début.
+   Pour le remettre : DAY_ON=true. localStorage pf-jour='1' l'allume sur un seul appareil (tests). */
+const DAY_ON=false, dayPref=(()=>{try{return localStorage.getItem('pf-jour')==='1';}catch(e){return false;}})();
+const dayWorld=E=>(DAY_ON||dayPref)&&E.type!=='titan'&&worldOf(E.stage)===1;
 function g3SetDay(on){if(on!==g3Day){g3Day=on;document.body.classList.toggle('jour',on);}}
 const g3Pref=()=>{try{return localStorage.getItem('pf-3d');}catch(e){return null;}}; // '0' = coupée dans les réglages, '1' = forcée (tests), absent = automatique
 function g3SetPref(on){try{if(on)localStorage.removeItem('pf-3d');else localStorage.setItem('pf-3d','0');}catch(e){}}
