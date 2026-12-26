@@ -1,4 +1,4 @@
-const VERSION='16.3 · arène de nuit';
+const VERSION='17.0 · cristal pur';
 /* ================= icônes et correspondances ================= */
 const UPICON={st_cad:'hourglass',st_auto:'link',st_power:'swords',st_birth:'gem',st_spark:'spark',st_bank:'coin',au_merge:'link',au_buy:'bag',au_joker:'eye',au_boss:'crown',au_prestige:'prism',au_exped:'flag',au_titan:'flame',power:'swords',crit:'star',combo:'bolt',bossdmg:'crown',pierce:'breaker',lucky:'spark',chain:'link',gold:'coin',board:'grid',sursis:'clock',spark:'spark',loot:'bag',prod:'forge',cap:'box',off:'clock',killspark:'trophy',catal:'spark',cadence:'hourglass',rang:'star',eveil:'prism',brule:'flame',aura:'diamond'};
 const JICON={chameleon:'eye',magnet:'magnet',surge:'bolt',frost:'snow',prism:'prism',meteor:'meteor',breaker:'breaker'};
@@ -46,7 +46,7 @@ hooks.full=()=>{};
 hooks.evolve=()=>{fx.evolveT=1;if(G3)G3.party();};
 hooks.grow=N=>{fx.pop={};fx.sq={};requestAnimationFrame(resize);fx.glow=1;kick('medium');};
 let drag=null,tapStart=null;
-function drawFloat(c,f,dt,x,y){f.t+=dt;if(f.t>0.9)return false;const a=1-f.t/0.9,s=easeBack(Math.min(1,f.t/0.2));c.save();c.translate(x,y-f.t*36);c.scale(s,s);c.font=(f.small?'15px':'24px')+' "Lilita One",system-ui,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=f.small?3:5;c.strokeStyle=`rgba(13,21,48,${a})`;c.strokeText(f.txt,0,0);c.fillStyle=`hsla(${f.h},100%,72%,${a})`;c.fillText(f.txt,0,0);c.restore();return true;}
+function drawFloat(c,f,dt,x,y){f.t+=dt;if(f.t>0.9)return false;const a=1-f.t/0.9,s=easeBack(Math.min(1,f.t/0.2));c.save();c.translate(x,y-f.t*36);c.scale(s,s);c.font=(f.small?'15px':'24px')+' "Outfit Display",system-ui,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=f.small?3:5;c.strokeStyle=`rgba(13,21,48,${a})`;c.strokeText(f.txt,0,0);c.fillStyle=`hsla(${f.h},100%,72%,${a})`;c.fillText(f.txt,0,0);c.restore();return true;}
 function drawGuide(c,[ax,ay],[bx,by],now){const k=(now*0.8)%1;c.save();c.setTransform(dpr,0,0,dpr,0,0);c.strokeStyle='#ffc857';c.lineWidth=4;c.setLineDash([10,9]);c.lineDashOffset=-now*30;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();c.setLineDash([]);c.fillStyle='#fff6e4';c.beginPath();c.arc(ax+(bx-ax)*k,ay+(by-ay)*k,10,0,7);c.fill();c.restore();}
 function drawTray(c,wh){
   const g=c.createLinearGradient(0,0,0,W);g.addColorStop(0,'#1f2e5e');g.addColorStop(1,'#152045');
@@ -104,7 +104,7 @@ function enemyHue(){return R.E.type==='titan'?WORLDS[R.E.th].h:worldInfo(worldOf
 function bossRing(c,x,y,ringR,E,windup,t){const prog=Math.min(1,Math.max(0,1-E.atkT/E.atkEvery));
     c.lineWidth=5;c.strokeStyle='rgba(255,255,255,.08)';c.beginPath();c.arc(x,y,ringR,0,7);c.stroke();
     c.strokeStyle=windup?`rgba(255,90,110,${0.7+0.3*Math.sin(t*20)})`:'rgba(255,90,110,.55)';c.lineCap='round';c.beginPath();c.arc(x,y,ringR,-Math.PI/2,-Math.PI/2+prog*Math.PI*2);c.stroke();c.lineCap='butt';}
-function drawNums(c,dt){bfx.nums=bfx.nums.filter(n=>{n.t+=dt;if(n.t>1)return false;const a=1-n.t,s=easeBack(Math.min(1,n.t/0.18));c.save();c.translate(n.x,n.y-n.t*30);c.scale(s,s);c.font=`${n.big?30:20}px "Lilita One",system-ui,sans-serif`;c.textAlign='center';c.lineJoin='round';c.lineWidth=5;c.strokeStyle=`rgba(13,21,48,${a})`;c.strokeText(n.txt,0,0);c.fillStyle=n.col.replace(')',` / ${a})`);c.fillText(n.txt,0,0);c.restore();return true;});}
+function drawNums(c,dt){bfx.nums=bfx.nums.filter(n=>{n.t+=dt;if(n.t>1)return false;const a=1-n.t,s=easeBack(Math.min(1,n.t/0.18));c.save();c.translate(n.x,n.y-n.t*30);c.scale(s,s);c.font=`${n.big?30:20}px "Outfit Display",system-ui,sans-serif`;c.textAlign='center';c.lineJoin='round';c.lineWidth=5;c.strokeStyle=`rgba(13,21,48,${a})`;c.strokeText(n.txt,0,0);c.fillStyle=n.col.replace(')',` / ${a})`);c.fillText(n.txt,0,0);c.restore();return true;});}
 function drawEnemy(dt,t){
   const c=bxc,E=R.E;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,BW,BH);
   const h=enemyHue();
@@ -930,7 +930,7 @@ function frame(now){
 }
 window.addEventListener('resize',resize);
 /* la police des pastilles de niveau est peinte dans la scène : on l'attend avant de la construire */
-(document.fonts&&document.fonts.load?document.fonts.load('40px "Lilita One"'):Promise.resolve()).then(g3Start,g3Start);
+(document.fonts&&document.fonts.load?document.fonts.load('40px "Outfit Display"'):Promise.resolve()).then(g3Start,g3Start);
 /* ----- connexion obligatoire ----- */
 let netOK=true,netT=0,syncT=0;
 function setOnline(v){if(v===netOK)return;netOK=v;$('offline').hidden=v;if(R)R.hold=!v;if(v){last=performance.now();toast(t('net_back'));}else save();}

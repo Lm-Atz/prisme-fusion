@@ -305,9 +305,9 @@ r=await ev(async()=>{const G=window.__G,o={};document.getElementById('veil').hid
   document.querySelector('#panel [data-atpane="res"]')?.click();await new Promise(z=>setTimeout(z,30));const keep=[...document.querySelectorAll('#panel .atgrp [data-grp]')].map(b=>b.dataset.grp);
   o.rows=keep.join()==='start,jok,arm'&&keep.every(g=>!G.CFG.refr.reset.includes(g));o.tagC=true;
   document.querySelector('#panel [data-grp="start"]').click();await new Promise(z=>setTimeout(z,30));o.tagK=[...document.querySelectorAll('#panel .tile')].every(t=>t.querySelector('.ttag.keep'));
-  const f=document.querySelector('#panel .b small');o.font=!f||/Lilita/.test(getComputedStyle(f).fontFamily);G.setTab('home');
+  const f=document.querySelector('#panel .b small');o.font=!f||/Outfit/.test(getComputedStyle(f).fontFamily);G.setTab('home');
   G.S.run.max=35;G.renderActs();document.getElementById('prest').click();const m=document.getElementById('modal');o.pre=!!m.querySelector('.prek .keep')&&!!m.querySelector('.prek .cyc')&&/Tu gardes/.test(m.innerText)&&/Tu repars à zéro/.test(m.innerText);m.querySelector('[data-close]').click();
-  G.shopPane='bonus';G.setTab('shop');const sm=[...document.querySelectorAll('#panel .b small')];o.adFont=sm.length>0&&sm.every(e=>/Lilita/.test(getComputedStyle(e).fontFamily));G.setTab('home');return o;});
+  G.shopPane='bonus';G.setTab('shop');const sm=[...document.querySelectorAll('#panel .b small')];o.adFont=sm.length>0&&sm.every(e=>/Outfit/.test(getComputedStyle(e).fontFamily));G.setTab('home');return o;});
 T('v12.2 : Atelier › Recherches : Départ, Jokers, Armes (toutes définitives)',r.rows);T('v11 : étiquette or sur les recherches gardées',r.tagK);
 T('v11 : Réfraction : « Tu gardes » / « Tu repars à zéro »',r.pre);T('v11 : petits textes des boutons dans la police du jeu',r.font&&r.adFont);
 r=await ev(async()=>{const G=window.__G,o=[];const lang0=G.LANG;for(const lg of ['fr','de','pt']){G.setLang(lg);for(const tb of ['shop','pass','quests','profile','atelier']){G.setTab(tb);document.querySelectorAll('#panel button,#panel .b').forEach(e=>{if(!e.offsetParent)return;const R=e.getBoundingClientRect();e.querySelectorAll('*').forEach(c=>{const q=c.getBoundingClientRect();if(q.width&&(q.right>R.right+2||q.left<R.left-2))o.push(lg+'/'+tb+': '+c.textContent.trim().slice(0,25));});});}}G.setLang(lang0);G.setTab('home');return o;});
